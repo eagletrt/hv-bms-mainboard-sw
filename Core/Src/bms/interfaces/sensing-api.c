@@ -471,6 +471,15 @@ enum SensingReturnCode sensing_api_imd_capture(const ticks source_frequency, con
      *              |         (high_count)          IRQ → callback fires
      *              └─ CNT = 0
      */
+    /*
+     * The counter is reset by the rising edges, so before the first one it counts
+     * from the start of the timer: the first capture is not a full period
+     */
+    if (!sensing_handler.imd_synchronized) {
+        sensing_handler.imd_synchronized = true;
+        return SENSING_RC_OK;
+    }
+
     if (period_count == 0U || high_count > period_count) {
         return SENSING_RC_INVALID_DATA;
     }

@@ -342,8 +342,17 @@ EAGLETRT_STATIC enum CanPrimaryTsacstatusCellboard1status prv_cellboard_state_to
  * \return The voltage of the analog feedback in V
  */
 EAGLETRT_STATIC volt prv_feedback_voltage(enum FeedbackAnalogIndex index) {
-    // TODO: check if everything needs the same scaling
-    return FEEDBACK_TO_SD_VOLT(feedback_api_get_analog_value(index));
+    const volt value = feedback_api_get_analog_value(index);
+
+    switch (index) {
+        // The AIRs feedback line is not at the shutdown circuit voltage
+        case FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC:
+        case FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC:
+            return FEEDBACK_TO_AIR_VOLT(value);
+        // TODO: check if the remaining feedbacks need the shutdown scaling
+        default:
+            return FEEDBACK_TO_SD_VOLT(value);
+    }
 }
 
 void serializer_api_init(void) {

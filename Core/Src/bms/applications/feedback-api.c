@@ -30,10 +30,17 @@ EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_standard = {
     .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
 };
 
-/*! \brief Profile of the AIRs and IMD feedback (raised low threshold) */
-EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_air_imd = {
-    .low = FEEDBACK_THRESHOLD_LOW_AIR_IMD_V,
-    .high = FEEDBACK_THRESHOLD_HIGH_V,
+/*! \brief Profile of the AIRs mechanical feedback */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_air = {
+    .low = FEEDBACK_THRESHOLD_LOW_AIR_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_AIR_V,
+    .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
+};
+
+/*! \brief Profile of the IMD feedback */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_imd = {
+    .low = FEEDBACK_THRESHOLD_LOW_IMD_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_IMD_V,
     .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
 };
 
@@ -51,9 +58,9 @@ EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_probing_3v3 = 
  *          feedback status always ERROR
  */
 EAGLETRT_STATIC const struct FeedbackAnalogThreshold *const feedback_analog_thresholds[FEEDBACK_ANALOG_INDEX_COUNT] = {
-    [FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC] = &feedback_thr_air_imd,
-    [FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC] = &feedback_thr_air_imd,
-    [FEEDBACK_ANALOG_INDEX_IMD_OK] = &feedback_thr_air_imd,
+    [FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC] = &feedback_thr_air,
+    [FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC] = &feedback_thr_air,
+    [FEEDBACK_ANALOG_INDEX_IMD_OK] = &feedback_thr_imd,
     [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = &feedback_thr_standard,
     [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = &feedback_thr_standard,
     [FEEDBACK_ANALOG_INDEX_PROBING_3V3] = &feedback_thr_probing_3v3,
@@ -262,6 +269,16 @@ enum FeedbackReturnCode feedback_api_init(void) {
     // Zeroing the handler would corrupt the watchdog pool, which may still hold running watchdogs
     if (feedback_handler.initialized) {
         return FEEDBACK_RC_ERROR;
+    }
+
+    // An inverted profile has no error band and misreads part of its range, so it is refused
+    for (size_t i = 0; i < FEEDBACK_ANALOG_INDEX_COUNT; i++) {
+        const struct FeedbackAnalogThreshold *const thr = feedback_analog_thresholds[i];
+        if (thr == NULL || thr->low >= thr->high) {
+            MAINBOARD_LOGGER_ERROR("Feedback '%s': missing or inverted thresholds",
+                                   mainboard_status_api_get_condition_name(feedback_analog_conditions[i]));
+            return FEEDBACK_RC_ERROR;
+        }
     }
 
     memset(&feedback_handler, 0, sizeof(feedback_handler));

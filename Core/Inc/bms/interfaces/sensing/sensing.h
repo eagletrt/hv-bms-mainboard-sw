@@ -291,6 +291,7 @@ struct SensingHandler {
     struct Watchdog external_adc_watchdog;                     /*!< Petted at every successful read of the external ADC */
     struct Watchdog imd_capture_watchdog;                      /*!< Started by the first valid IMD capture, then petted by the routine at every capture */
     volatile bool imd_captured;                                /*!< Set by the IMD capture interrupt, consumed by the routine */
+    volatile bool imd_synchronized;                            /*!< Set by the first IMD capture, which is discarded since it does not span a full period */
     bool watchdogs_started;                                    /*!< True once the routine has started the watchdogs */
 
     bool adc_start_failed[SENSING_ADC_COUNT]; /*!< True while the conversions of an MCU ADC fail to start, used by the logs */

@@ -63,12 +63,33 @@
 #define FEEDBACK_THRESHOLD_LOW_V (0.8F)
 
 /*!
- * \brief Low threshold of the AIRs and IMD feedback in V
+ * \brief Thresholds of the AIRs mechanical feedback in V
  *
- * \details Their feedback voltage is higher than expected when logically low,
- *          so the standard low threshold is raised
+ * \details With the TS on, the feedback of a closed AIR rises from ~0 V up to
+ *          ~1.4 V at the MCU pin, while an open AIR reads ~2.75 V, so the
+ *          thresholds sit between the two levels.
+ *          Kept separate from the other profiles so that changing one can not
+ *          invert another: LOW must stay below HIGH or the error band disappears
+ *          and part of the range is misread. Every profile is checked at init,
+ *          an inverted one fails the POST
  */
-#define FEEDBACK_THRESHOLD_LOW_AIR_IMD_V (1.6F)
+#define FEEDBACK_THRESHOLD_HIGH_AIR_V (2.2F)
+#define FEEDBACK_THRESHOLD_LOW_AIR_V (1.6F)
+
+/*!
+ * \brief Thresholds of the IMD feedback in V
+ */
+#define FEEDBACK_THRESHOLD_HIGH_IMD_V (1.0F)
+#define FEEDBACK_THRESHOLD_LOW_IMD_V (0.6F)
+
+/*!
+ * \brief Voltage of the AIRs mechanical feedback line in V
+ *
+ * \details The line is at this voltage when the AIR is open, its divider maps it
+ *          to the full scale of the MCU ADC. Used to report the line voltage,
+ *          the thresholds above work on the voltage at the MCU pin
+ */
+#define FEEDBACK_AIR_LINE_V (16.0F)
 
 /*!
  * \brief Window of the 3V3 probing feedback in V
@@ -235,12 +256,14 @@
  * \brief Maximum interval in ms between two consecutive IMD PWM captures
  *
  * \details The slowest valid IMD signal is 10 Hz (100 ms period), the timeout
- *          allows a few missed periods. The watchdog is started by the first
+ *          allows a few missed periods. The IMD timer (TIM4) runs at 100 kHz so
+ *          its 16 bit counter spans 655 ms: a slower timer clock would wrap
+ *          within a 10 Hz period and corrupt the capture. The watchdog is started by the first
  *          capture, so the startup of the IMD is not timed. Once started, if no
  *          capture arrives within this time (e.g. the signal is cut or the IMD
  *          is dead) the IMD data is considered stale
  */
-#define SENSING_MAX_IMD_UPDATE_MS (300U)
+#define SENSING_MAX_IMD_UPDATE_MS (1000U)
 
 /*! \} */
 

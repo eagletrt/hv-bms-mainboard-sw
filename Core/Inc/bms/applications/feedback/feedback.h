@@ -44,6 +44,13 @@
 #define FEEDBACK_TO_SD_VOLT(VALUE) ((VALUE) * (FEEDBACK_SD_VREF) / (FEEDBACK_VREF))
 
 /*!
+ * \brief Convert an AIR mechanical feedback voltage to the AIR feedback line voltage
+ *
+ * \param VALUE The feedback voltage in V
+ */
+#define FEEDBACK_TO_AIR_VOLT(VALUE) ((VALUE) * (FEEDBACK_AIR_LINE_V) / (FEEDBACK_VREF))
+
+/*!
  * \brief Return code for the feedback module functions
  */
 enum FeedbackReturnCode {
