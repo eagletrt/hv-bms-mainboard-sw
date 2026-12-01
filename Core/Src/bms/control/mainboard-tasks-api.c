@@ -298,6 +298,19 @@ EAGLETRT_STATIC void prv_mainboard_tasks_logger_run(uint8_t task_id) {
         .start = (id),                \
     }
 
+/*!
+ * \brief Task initializer with start
+ */
+#define TASK_START(id, period, fn, strt) \
+    [(id)] = {                           \
+        .task_id = (id),                 \
+        .state = TASKS_STATE_ENABLED,    \
+        .repeats = 0U,                   \
+        .function = (fn),                \
+        .interval = (period),            \
+        .start = (strt),                 \
+    }
+
 EAGLETRT_STATIC TaskList mainboard_control_tasks = {
     // Sensing
     TASK(MAINBOARD_TASKS_SENSING_RUN, MAINBOARD_TASKS_SENSING_PERIOD_MS, prv_mainboard_tasks_sensing_run),
@@ -314,7 +327,7 @@ EAGLETRT_STATIC TaskList mainboard_control_tasks = {
     TASK(MAINBOARD_TASKS_CAN_MONITOR, MAINBOARD_TASKS_CAN_MONITOR_PERIOD_MS, prv_mainboard_tasks_can_monitor),
 
     // PHC faults
-    TASK(MAINBOARD_TASKS_PHC_CELL_UNDER_VOLTAGE, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
+    TASK_START(MAINBOARD_TASKS_PHC_CELL_UNDER_VOLTAGE, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check, 2000), // TODO: remove when cellboards send only valid values
     TASK(MAINBOARD_TASKS_PHC_CELL_OVER_VOLTAGE, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
     TASK(MAINBOARD_TASKS_PHC_CELL_UNDER_TEMPERATURE, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
     TASK(MAINBOARD_TASKS_PHC_CELL_OVER_TEMPERATURE, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
@@ -325,7 +338,7 @@ EAGLETRT_STATIC TaskList mainboard_control_tasks = {
     TASK(MAINBOARD_TASKS_PHC_COOLING_UNDER_TEMPERATURE, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
     TASK(MAINBOARD_TASKS_PHC_COOLING_OVER_TEMPERATURE, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
     TASK(MAINBOARD_TASKS_PHC_CELLBOARD_FAULT, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
-    TASK(MAINBOARD_TASKS_PHC_IMD_FAULT, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
+    TASK_START(MAINBOARD_TASKS_PHC_IMD_FAULT, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check, 2000), // Needed for IMD startup time
     TASK(MAINBOARD_TASKS_PHC_VOLTAGE_INDICATOR_DISCONNECTED, MAINBOARD_TASKS_PHC_PERIOD_MS, prv_mainboard_tasks_phc_check),
 
     // PHC conditions
