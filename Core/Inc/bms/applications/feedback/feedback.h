@@ -22,34 +22,6 @@
 #include "mainboard-def.h"
 #include "watchdogs.h"
 
-/*! \brief Voltage reference of the MCU ADC in V */
-#define FEEDBACK_VREF (3.3f)
-/*! \brief Full scale of the 5V MCU feedback in V */
-#define FEEDBACK_5V_VREF (5.f)
-/*! \brief Full scale of the shutdown feedbacks in V */
-#define FEEDBACK_SD_VREF (24.f)
-
-/*!
- * \brief Convert the 5V MCU feedback voltage to the 5V line voltage
- *
- * \param VALUE The feedback voltage in V
- */
-#define FEEDBACK_TO_5V_VOLT(VALUE) ((VALUE) * (FEEDBACK_5V_VREF) / (FEEDBACK_VREF))
-
-/*!
- * \brief Convert a shutdown feedback voltage to the shutdown circuit voltage
- *
- * \param VALUE The feedback voltage in V
- */
-#define FEEDBACK_TO_SD_VOLT(VALUE) ((VALUE) * (FEEDBACK_SD_VREF) / (FEEDBACK_VREF))
-
-/*!
- * \brief Convert an AIR mechanical feedback voltage to the AIR feedback line voltage
- *
- * \param VALUE The feedback voltage in V
- */
-#define FEEDBACK_TO_AIR_VOLT(VALUE) ((VALUE) * (FEEDBACK_AIR_LINE_V) / (FEEDBACK_VREF))
-
 /*!
  * \brief Return code for the feedback module functions
  */

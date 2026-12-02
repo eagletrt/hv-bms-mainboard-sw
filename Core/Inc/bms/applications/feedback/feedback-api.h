@@ -69,8 +69,7 @@ bool feedback_api_get_digital_value(enum FeedbackDigitalIndex index);
 /*!
  * \brief Get the filtered voltage of an analog feedback
  *
- * \details The voltage is the one at the MCU pin, use the FEEDBACK_TO_*_VOLT macros
- *          to get the voltage of the measured line
+ * \details The voltage is the one of the measured line
  *
  * \param index The index of the analog feedback
  * \returns The filtered voltage, 0 if the index is invalid or the feedback is not ready

@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "mainboard-def.h"
+#include "watchdogs-api.h"
 
 /*!
  * \brief Return code for the PCU module functions
@@ -77,6 +78,8 @@ struct PcuRelayInfo {
 struct PcuHandler {
     pcu_set_state_callback set_pin;  /*!< The callback used to set a PCU pin */
     system_reset_callback reset_mcu; /*!< The callback used to reset the microcontroller */
+
+    struct Watchdog ams_start_delay; /*!< The watchdog to keep the AMS on for the cockpit POST */
 
     bool closed[PCU_RELAY_COUNT]; /*!< Whether each relay is commanded closed */
     bool ams_active;              /*!< Whether the AMS output has been activated, used by the logs */

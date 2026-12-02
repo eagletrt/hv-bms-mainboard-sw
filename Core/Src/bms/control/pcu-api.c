@@ -13,7 +13,11 @@
 
 #include "eagletrt-api.h"
 #include "eagletrt.h"
+#include "mainboard-conf.h"
+#include "mainboard-fsm.h"
 #include "mainboard-logger-api.h"
+#include "mainboard-watchdogs-api.h"
+#include "pcu.h"
 
 EAGLETRT_STATIC struct PcuHandler pcu_handler;
 
@@ -31,6 +35,16 @@ EAGLETRT_STATIC const char *const pcu_relay_names[PCU_RELAY_COUNT] = {
     [PCU_RELAY_AIR_POSITIVE] = "AIR+",
 };
 
+EAGLETRT_STATIC void prv_pcu_ams_start_callback(void *context) {
+    EAGLETRT_API_UNUSED(context);
+    // An AMS activated during the delay must stay active
+    if (pcu_handler.ams_active) {
+        return;
+    }
+    pcu_handler.set_pin(PCU_PIN_AMS, PCU_PIN_STATUS_HIGH);
+    MAINBOARD_LOGGER_INFO("PCU: AMS released");
+}
+
 enum PcuReturnCode pcu_api_init(const pcu_set_state_callback set, const system_reset_callback reset) {
     if (set == NULL || reset == NULL) {
         MAINBOARD_LOGGER_ERROR("PCU: NULL callback");
@@ -41,9 +55,24 @@ enum PcuReturnCode pcu_api_init(const pcu_set_state_callback set, const system_r
     pcu_handler.set_pin = set;
     pcu_handler.reset_mcu = reset;
 
+    // The watchdogs module latches its own fault on error
+    EAGLETRT_API_UNUSED(mainboard_watchdogs_api_init_watchdog(&pcu_handler.ams_start_delay,
+                                                              PCU_AMS_STARTUP_DELAY_MS,
+                                                              prv_pcu_ams_start_callback,
+                                                              NULL));
+
     pcu_api_open_all();
-    pcu_handler.set_pin(PCU_PIN_AMS, PCU_PIN_STATUS_HIGH);
-    MAINBOARD_LOGGER_INFO("PCU: relays open, AMS released");
+
+    MAINBOARD_LOGGER_INFO("PCU: relays open");
+    return PCU_RC_OK;
+}
+
+enum PcuReturnCode pcu_api_ams_startup(void) {
+    if (pcu_handler.set_pin == NULL) {
+        return PCU_RC_NULL_POINTER;
+    }
+    // The watchdogs module latches its own fault on error
+    EAGLETRT_API_UNUSED(mainboard_watchdogs_api_start(&pcu_handler.ams_start_delay));
     return PCU_RC_OK;
 }
 
