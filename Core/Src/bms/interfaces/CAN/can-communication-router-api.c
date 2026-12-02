@@ -142,7 +142,7 @@ static_assert(sizeof(struct CanBmsTsaccellboard1balancing) == CAN_ROUTER_BALANCI
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_voltage(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_voltage(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1voltage *message = &messages->tsaccellboard1voltage;
 
     // The payload is packed and can be unaligned, copy it instead of reading it through a float pointer
@@ -164,7 +164,7 @@ EAGLETRT_STATIC void prv_handle_voltage(enum CellboardId cellboard, const union 
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_temperature(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_temperature(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1temperature *message = &messages->tsaccellboard1temperature;
 
     // The payload is packed and can be unaligned, copy it instead of reading it through a float pointer
@@ -183,7 +183,7 @@ EAGLETRT_STATIC void prv_handle_temperature(enum CellboardId cellboard, const un
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_voltage_info(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_voltage_info(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1voltageinfo *message = &messages->tsaccellboard1voltageinfo;
     voltages_api_set_cellboard_voltage_info(cellboard, message->min, message->max, message->average, message->total);
 }
@@ -194,7 +194,7 @@ EAGLETRT_STATIC void prv_handle_voltage_info(enum CellboardId cellboard, const u
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_temperature_info(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_temperature_info(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1temperatureinfo *message = &messages->tsaccellboard1temperatureinfo;
     temperatures_api_set_cell_temperatures_info(cellboard, message->min, message->max, message->average);
 }
@@ -205,7 +205,7 @@ EAGLETRT_STATIC void prv_handle_temperature_info(enum CellboardId cellboard, con
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_balancing_temperature(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_balancing_temperature(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     // The message is packed and can be unaligned, copy it instead of reading it through a float pointer
     float resistors[CAN_ROUTER_DISCHARGE_TEMPERATURES_COUNT];
     memcpy(resistors, &messages->tsaccellboard1balancingtemperature, sizeof(resistors));
@@ -223,7 +223,7 @@ EAGLETRT_STATIC void prv_handle_balancing_temperature(enum CellboardId cellboard
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_balancing(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_balancing(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     // The cell flags are packed 1-bit bitfields; on GCC little-endian targets cell1 is bit 0
     // of the first byte, which is already the layout of the balancing status flag
     uint32_t cells = 0U;
@@ -239,26 +239,26 @@ EAGLETRT_STATIC void prv_handle_balancing(enum CellboardId cellboard, const unio
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_fsm(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_fsm(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     enum CellboardsMonitorState state = CELLBOARDS_MONITOR_STATE_COUNT;
 
-    switch ((enum CanBmsTsaccellboard1fsmStatus)messages->tsaccellboard1fsm.status) {
-        case CAN_BMS_TSACCELLBOARD1FSM_STATUS_INIT:
+    switch ((enum CanBmsTsacCellboardStatus)messages->tsaccellboard1fsm.status) {
+        case CAN_BMS_TSAC_CELLBOARD_STATUS_INIT:
             state = CELLBOARDS_MONITOR_STATE_INIT;
             break;
-        case CAN_BMS_TSACCELLBOARD1FSM_STATUS_IDLE:
+        case CAN_BMS_TSAC_CELLBOARD_STATUS_IDLE:
             state = CELLBOARDS_MONITOR_STATE_IDLE;
             break;
-        case CAN_BMS_TSACCELLBOARD1FSM_STATUS_ERROR:
+        case CAN_BMS_TSAC_CELLBOARD_STATUS_FATAL:
             state = CELLBOARDS_MONITOR_STATE_ERROR;
             break;
-        case CAN_BMS_TSACCELLBOARD1FSM_STATUS_FLASH:
+        case CAN_BMS_TSAC_CELLBOARD_STATUS_FLASH:
             state = CELLBOARDS_MONITOR_STATE_FLASH;
             break;
-        case CAN_BMS_TSACCELLBOARD1FSM_STATUS_DISCHARGE:
+        case CAN_BMS_TSAC_CELLBOARD_STATUS_DISCHARGE:
             state = CELLBOARDS_MONITOR_STATE_DISCHARGE;
             break;
-        case CAN_BMS_TSACCELLBOARD1FSM_STATUS_COOLDOWN:
+        case CAN_BMS_TSAC_CELLBOARD_STATUS_COOLDOWN:
             state = CELLBOARDS_MONITOR_STATE_COOLDOWN;
             break;
         default:
@@ -274,36 +274,36 @@ EAGLETRT_STATIC void prv_handle_fsm(enum CellboardId cellboard, const union CanB
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_error(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_error(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1error *message = &messages->tsaccellboard1error;
 
     bit_flag16 errors = 0U;
     errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_POST, message->post);
-    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CELL_UNDER_VOLTAGE, message->cellundervoltage);
-    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CELL_OVER_VOLTAGE, message->cellovervoltage);
-    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CELL_UNDER_TEMPERATURE, message->cellundertemperature);
-    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CELL_OVER_TEMPERATURE, message->cellovertemperature);
-    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_DISCHARGE_RESISTOR_UNDER_TEMPERATURE, message->dischargeresistorundertemperature);
-    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_DISCHARGE_RESISTOR_OVER_TEMPERATURE, message->dischargeresistorovertemperature);
-    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CAN_COMMUNICATION, message->cancommunication);
+    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CELL_UNDER_VOLTAGE, message->cell_undervoltage);
+    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CELL_OVER_VOLTAGE, message->cell_overvoltage);
+    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CELL_UNDER_TEMPERATURE, message->cell_undertemperature);
+    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CELL_OVER_TEMPERATURE, message->cell_overtemperature);
+    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_DISCHARGE_RESISTOR_UNDER_TEMPERATURE, message->discharge_resistor_undertemperature);
+    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_DISCHARGE_RESISTOR_OVER_TEMPERATURE, message->discharge_resistor_overtemperature);
+    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_CAN_COMMUNICATION, message->can_communication);
     errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_FLASH, message->flash);
-    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_BMS_MONITOR_COMMUNICATION, message->bmsmonitorcommunication);
+    errors = EAGLETRT_API_BIT_SET_IF(errors, CELLBOARDS_MONITOR_ERROR_BMS_MONITOR_COMMUNICATION, message->bms_monitor_communication);
 
     // Bit N is open wire N + 1
     bit_flag16 open_wires = 0U;
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 0U, message->openwire1);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 1U, message->openwire2);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 2U, message->openwire3);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 3U, message->openwire4);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 4U, message->openwire5);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 5U, message->openwire6);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 6U, message->openwire7);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 7U, message->openwire8);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 8U, message->openwire9);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 9U, message->openwire10);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 10U, message->openwire11);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 11U, message->openwire12);
-    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 12U, message->openwire13);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 0U, message->open_wire1);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 1U, message->open_wire2);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 2U, message->open_wire3);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 3U, message->open_wire4);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 4U, message->open_wire5);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 5U, message->open_wire6);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 6U, message->open_wire7);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 7U, message->open_wire8);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 8U, message->open_wire9);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 9U, message->open_wire10);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 10U, message->open_wire11);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 11U, message->open_wire12);
+    open_wires = EAGLETRT_API_BIT_SET_IF(open_wires, 12U, message->open_wire13);
 
     EAGLETRT_API_UNUSED(cellboards_monitor_api_set_errors(cellboard, errors, open_wires));
 }
@@ -314,7 +314,7 @@ EAGLETRT_STATIC void prv_handle_error(enum CellboardId cellboard, const union Ca
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_version(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_version(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1version *message = &messages->tsaccellboard1version;
     EAGLETRT_API_UNUSED(cellboards_monitor_api_set_version(cellboard, CELLBOARDS_MONITOR_VERSION_FIRMWARE, message->major, message->minor, message->patch));
 }
@@ -325,9 +325,9 @@ EAGLETRT_STATIC void prv_handle_version(enum CellboardId cellboard, const union 
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_version_info(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_version_info(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1versioninfo *message = &messages->tsaccellboard1versioninfo;
-    EAGLETRT_API_UNUSED(cellboards_monitor_api_set_version_info(cellboard, CELLBOARDS_MONITOR_VERSION_FIRMWARE, message->buildtime, message->commithash, message->dirty != 0U));
+    EAGLETRT_API_UNUSED(cellboards_monitor_api_set_version_info(cellboard, CELLBOARDS_MONITOR_VERSION_FIRMWARE, message->build_time, message->commit_hash, message->dirty != 0U));
 }
 
 /*!
@@ -336,7 +336,7 @@ EAGLETRT_STATIC void prv_handle_version_info(enum CellboardId cellboard, const u
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_libcan_version(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_libcan_version(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1libcanversion *message = &messages->tsaccellboard1libcanversion;
     EAGLETRT_API_UNUSED(cellboards_monitor_api_set_version(cellboard, CELLBOARDS_MONITOR_VERSION_LIBCAN, message->major, message->minor, message->patch));
 }
@@ -347,9 +347,9 @@ EAGLETRT_STATIC void prv_handle_libcan_version(enum CellboardId cellboard, const
  * \param[in] cellboard The cellboard that sent the message
  * \param[in] messages The deserialized message, read through its cellboard 1 member
  */
-EAGLETRT_STATIC void prv_handle_libcan_version_info(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_libcan_version_info(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     const struct CanBmsTsaccellboard1libcanversioninfo *message = &messages->tsaccellboard1libcanversioninfo;
-    EAGLETRT_API_UNUSED(cellboards_monitor_api_set_version_info(cellboard, CELLBOARDS_MONITOR_VERSION_LIBCAN, message->generationtime, message->commithash, message->dirty != 0U));
+    EAGLETRT_API_UNUSED(cellboards_monitor_api_set_version_info(cellboard, CELLBOARDS_MONITOR_VERSION_LIBCAN, message->generation_time, message->commit_hash, message->dirty != 0U));
 }
 
 /*!
@@ -358,7 +358,7 @@ EAGLETRT_STATIC void prv_handle_libcan_version_info(enum CellboardId cellboard, 
  * \param[in] cellboard Unused, the message is not sent by a cellboard
  * \param[in] messages The deserialized message
  */
-EAGLETRT_STATIC void prv_handle_current(enum CellboardId cellboard, const union CanBmsMessages *messages) {
+EAGLETRT_STATIC void prv_handle_current(enum CellboardId cellboard, const union CanBmsMessage *messages) {
     EAGLETRT_API_UNUSED(cellboard);
 
     constexpr ampere ampere_per_milliampere = 0.001F;
@@ -388,7 +388,7 @@ EAGLETRT_STATIC enum CanCommunicationReturnCode prv_forward_request(struct Reque
  * \param[in] cellboard The cellboard that sent the message, CELLBOARD_ID_COUNT if not sent by a cellboard
  * \param[in] messages The deserialized message
  */
-typedef void (*can_communication_router_handler)(enum CellboardId cellboard, const union CanBmsMessages *messages);
+typedef void (*can_communication_router_handler)(enum CellboardId cellboard, const union CanBmsMessage *messages);
 
 /*!
  * \brief Association between a BMS network frame ID, its sender cellboard and its handler
@@ -529,7 +529,7 @@ enum CanCommunicationReturnCode can_communication_router_api_receive_bms(struct 
 
     EAGLETRT_API_UNUSED(can_communication_info_handle_message(CAN_NETWORK_BMS, frame->id));
 
-    union CanBmsMessages message = { 0 };
+    union CanBmsMessage message = { 0 };
     if (can_bms_api_deserialize_from_id(frame->id, frame->data, &message) != 0) {
         return CAN_COMMUNICATION_RC_ERROR;
     }
@@ -571,7 +571,7 @@ enum CanCommunicationReturnCode can_communication_router_api_receive_primary(str
 
     // The length is checked only for the messages whose payload is read, see the switch below:
     // a mismatch means the sender uses a different libcan version
-    union CanPrimaryMessages message = { 0 };
+    union CanPrimaryMessage message = { 0 };
     if (can_primary_api_deserialize_from_id(frame->id, frame->data, &message) != 0) {
         return CAN_COMMUNICATION_RC_ERROR;
     }

@@ -90,28 +90,28 @@ enum SerializerReturnCode serializer_api_get_cooling_temperatures_2_message(stru
 enum SerializerReturnCode serializer_api_get_current_message(struct SerializerMessage *message);
 
 /*!
- * \brief Build the mainboard errors message (TsacMainboardError)
+ * \brief Build the mainboard status flags message (TsacMainboardStatusFlags)
+ *
+ * \details The message carries every fault, request and condition of the mainboard status
  *
  * \param[out] message The message to fill
  *
  * \retval SERIALIZER_RC_NULL_POINTER if message is NULL
  * \retval SERIALIZER_RC_OK otherwise
  */
-enum SerializerReturnCode serializer_api_get_mainboard_errors_message(struct SerializerMessage *message);
+enum SerializerReturnCode serializer_api_get_status_flags_message(struct SerializerMessage *message);
 
 /*!
- * \brief Build one of the cellboard errors messages (TsacCellboardErrorA, B or C)
+ * \brief Build the errors message of a cellboard (TsacCellboardNError)
  *
- * \details Message N carries the errors of cellboards 2N and 2N + 1
- *
- * \param[in] index The message index, from 0 (A) to SERIALIZER_CELLBOARD_ERRORS_MESSAGE_COUNT - 1
+ * \param[in] cellboard The cellboard id
  * \param[out] message The message to fill
  *
  * \retval SERIALIZER_RC_NULL_POINTER if message is NULL
- * \retval SERIALIZER_RC_INVALID_INDEX if the given index is out of range
+ * \retval SERIALIZER_RC_INVALID_CELLBOARD if the given cellboard does not exist
  * \retval SERIALIZER_RC_OK otherwise
  */
-enum SerializerReturnCode serializer_api_get_cellboard_errors_message(uint8_t index, struct SerializerMessage *message);
+enum SerializerReturnCode serializer_api_get_cellboard_errors_message(enum CellboardId cellboard, struct SerializerMessage *message);
 
 /*!
  * \brief Build the feedback message (TsacMainboardFeedback)

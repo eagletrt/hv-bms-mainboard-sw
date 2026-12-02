@@ -40,7 +40,7 @@ EAGLETRT_STATIC enum SerializerTasksReturnCode serializer_tasks_last_routine_rc;
 /*!
  * \brief Task initializers, each one sets the kind together with the matching callback so they cannot mismatch
  *
- * \details The arg of the cellboard tasks is the cellboard ID, or the message index for the cellboard errors
+ * \details The arg of the cellboard tasks is the cellboard ID
  */
 #define MB_TASK(prio, period, fn)                               \
     {                                                           \
@@ -145,11 +145,14 @@ const struct SerializerTask serializer_tasks[SERIALIZER_TASKS_COUNT] = {
     [SERIALIZER_TASKS_SEND_SHUTDOWN] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardshutdown, serializer_api_get_shutdown_message),
     [SERIALIZER_TASKS_SEND_FEEDBACK_SHUTDOWN] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardfeedbackshutdown, serializer_api_get_feedback_shutdown_message),
 
-    // Errors (the cellboard errors messages are selected by index, not by cellboard: the arg holds the index)
-    [SERIALIZER_TASKS_SEND_ERRORS] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboarderror, serializer_api_get_mainboard_errors_message),
-    [SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_A] = CB_TASK(HIGH, 0U, can_primary_cycle_time_tsaccellboarderrora, serializer_api_get_cellboard_errors_message),
-    [SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_B] = CB_TASK(HIGH, 1U, can_primary_cycle_time_tsaccellboarderrorb, serializer_api_get_cellboard_errors_message),
-    [SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_C] = CB_TASK(HIGH, 2U, can_primary_cycle_time_tsaccellboarderrorc, serializer_api_get_cellboard_errors_message),
+    // Status and errors
+    [SERIALIZER_TASKS_SEND_STATUS_FLAGS] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardstatusflags, serializer_api_get_status_flags_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD1_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_0, can_primary_cycle_time_tsaccellboard1error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD2_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_1, can_primary_cycle_time_tsaccellboard2error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD3_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_2, can_primary_cycle_time_tsaccellboard3error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD4_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD5_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD6_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6error, serializer_api_get_cellboard_errors_message),
 
     // BMS network
     [SERIALIZER_TASKS_SEND_CELLBOARD_SET_BALANCING_STATUS] = BMS_TASK(LOW, can_bms_cycle_time_tsacmainboardbalancingset, serializer_api_get_balancing_set_message),
