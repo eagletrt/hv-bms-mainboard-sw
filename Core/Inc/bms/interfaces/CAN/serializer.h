@@ -35,6 +35,13 @@
 #define SERIALIZER_CELLBOARD_ERRORS_MESSAGE_COUNT (CELLBOARD_COUNT / SERIALIZER_CELLBOARDS_PER_ERRORS_MESSAGE)
 
 /*!
+ * \brief Voltage in V reported for the precharge when its (digital) feedback is high
+ *
+ * \details Same as FEEDBACK_SD_VREF of the old firmware
+ */
+#define SERIALIZER_PRECHARGE_HIGH_V (24.F)
+
+/*!
  * \brief Return code for the serializer module functions
  */
 enum SerializerReturnCode {

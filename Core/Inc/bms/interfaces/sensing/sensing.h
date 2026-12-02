@@ -55,6 +55,51 @@
  */
 #define SENSING_HV_CALIBRATION_MULTIPLIER (1.0273F)
 #define SENSING_HV_CALIBRATION_OFFSET_V (2.19F)
+
+/*
+ * Resistors in Ohm of the dividers in front of the analog feedback:
+ * TOP between the line and the pin, BOTTOM between the pin and ground.
+ * Each divider has an empirical correction (MULTIPLIER, OFFSET) applied on top:
+ * line = max(0, pin * (TOP + BOTTOM) / BOTTOM * MULTIPLIER - OFFSET), the feedback
+ * module receives (and its thresholds are written in) the line voltage.
+ * With MULTIPLIER 1 and OFFSET 0 the nominal divider is used
+ *
+ * TODO: PLACEHOLDERS, replace with the resistors of the schematic. The values
+ *       only reproduce the ratios used so far (line at 3.3 V on the pin:
+ *       SD 24 V, AIR 6 V, 5V 5 V, 3V3 probing 6.6 V)
+ */
+
+/*! \brief Divider of the shutdown feedback */
+#define SENSING_FEEDBACK_SD_R_TOP_OHM (330000.F)
+#define SENSING_FEEDBACK_SD_R_BOTTOM_OHM (47000.F)
+#define SENSING_FEEDBACK_SD_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_SD_CORRECTION_OFFSET_V (0.F)
+
+/*! \brief Divider of the AIRs mechanical feedback */
+#define SENSING_FEEDBACK_AIR_R_TOP_OHM (82000.F)
+#define SENSING_FEEDBACK_AIR_R_BOTTOM_OHM (100000.F)
+#define SENSING_FEEDBACK_AIR_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_AIR_CORRECTION_OFFSET_V (0.F)
+
+/*!
+ * \brief Divider of the 5V MCU feedback
+ *
+ * \warning Valid only without the handcart: when the handcart is connected the
+ *          divider changes and the pin reads lower, so the line value is underestimated
+ */
+#define SENSING_FEEDBACK_V5_R_TOP_OHM (82000.F)
+#define SENSING_FEEDBACK_V5_R_BOTTOM_OHM (100000.F)
+#define SENSING_FEEDBACK_V5_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_V5_CORRECTION_OFFSET_V (0.F)
+
+/*!
+ * \brief Divider of the 3V3 probing feedback
+ */
+#define SENSING_FEEDBACK_PROBING_3V3_R_TOP_OHM (100000.F)
+#define SENSING_FEEDBACK_PROBING_3V3_R_BOTTOM_OHM (100000.F)
+#define SENSING_FEEDBACK_PROBING_3V3_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_PROBING_3V3_CORRECTION_OFFSET_V (0.F)
+
 /*!
  * \brief Range of validity in V of the cooling NTC polynomial
  *
@@ -270,6 +315,16 @@ struct SensingInitData {
 struct SensingAdcRoute {
     enum SensingTarget target; /*!< The module that receives the value */
     uint8_t index;             /*!< The index of the value inside the target module */
+};
+
+/*!
+ * \brief Resistive divider in front of an MCU ADC pin
+ */
+struct SensingDivider {
+    ohm r_top;                   /*!< Resistor between the line and the pin */
+    ohm r_bottom;                /*!< Resistor between the pin and ground */
+    float correction_multiplier; /*!< Empirical gain applied on top of the nominal ratio */
+    volt correction_offset;      /*!< Empirical offset in V subtracted after the multiplier */
 };
 
 /*!

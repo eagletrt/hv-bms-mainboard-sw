@@ -53,60 +53,68 @@
  */
 #define FEEDBACK_BUFFER_SIZE (30U)
 
+/*
+ * Every threshold below is on the voltage of the measured line (after the
+ * divider conversion done by the sensing), not on the voltage at the MCU pin.
+ * Each profile is kept separate so that changing one can not invert another:
+ * LOW must stay below HIGH or the error band disappears and part of the range
+ * is misread. Every profile is checked at init, an inverted one fails the POST
+ */
+
 /*!
- * \brief Thresholds for the analog feedback in V
+ * \brief Thresholds of the shutdown feedback in V (SD_*, TSAL_GREEN, PLAUSIBLE_STATE_RC)
  *
  * \details Above HIGH the feedback is logically high, below LOW it is logically
- *          low, in between it is in an implausible (error) state
+ *          low, in between it is in an implausible (error) state.
+ *          Were 1.0 V and 0.8 V at the pin (24 V on the line for 3.3 V at the pin)
  */
-#define FEEDBACK_THRESHOLD_HIGH_V (1.0F)
-#define FEEDBACK_THRESHOLD_LOW_V (0.8F)
+#define FEEDBACK_THRESHOLD_HIGH_SD_V (7.27F)
+#define FEEDBACK_THRESHOLD_LOW_SD_V (5.82F)
 
 /*!
  * \brief Thresholds of the AIRs mechanical feedback in V
  *
- * \details With the TS on, the feedback of a closed AIR rises from ~0 V up to
- *          ~1.4 V at the MCU pin, while an open AIR reads ~2.75 V, so the
- *          thresholds sit between the two levels.
- *          Kept separate from the other profiles so that changing one can not
- *          invert another: LOW must stay below HIGH or the error band disappears
- *          and part of the range is misread. Every profile is checked at init,
- *          an inverted one fails the POST
+ * \details With the TS on, the feedback line of a closed AIR rises from ~0 V up
+ *          to ~2.5 V, while an open AIR reads ~5 V, so the thresholds sit
+ *          between the two levels.
+ *          Were 2.2 V and 1.6 V at the pin (6 V on the line for 3.3 V at the pin)
  */
-#define FEEDBACK_THRESHOLD_HIGH_AIR_V (2.2F)
-#define FEEDBACK_THRESHOLD_LOW_AIR_V (1.6F)
+#define FEEDBACK_THRESHOLD_HIGH_AIR_V (4.0F)
+#define FEEDBACK_THRESHOLD_LOW_AIR_V (2.91F)
 
 /*!
  * \brief Thresholds of the IMD feedback in V
+ *
+ * \details Were 1.0 V and 0.6 V at the pin (24 V on the line for 3.3 V at the pin)
  */
-#define FEEDBACK_THRESHOLD_HIGH_IMD_V (1.0F)
-#define FEEDBACK_THRESHOLD_LOW_IMD_V (0.6F)
+#define FEEDBACK_THRESHOLD_HIGH_IMD_V (7.27F)
+#define FEEDBACK_THRESHOLD_LOW_IMD_V (4.36F)
 
 /*!
- * \brief Voltage of the AIRs mechanical feedback line in V
+ * \brief Thresholds of the 5V MCU feedback in V
  *
- * \details The line is at this voltage when the AIR is open, its divider maps it
- *          to the full scale of the MCU ADC. Used to report the line voltage,
- *          the thresholds above work on the voltage at the MCU pin
+ * \details Were 1.0 V and 0.8 V at the pin (5 V on the line for 3.3 V at the pin)
  */
-#define FEEDBACK_AIR_LINE_V (16.0F)
-
-/*!
- * \brief Window of the 3V3 probing feedback in V
- *
- * \details The 3V3 line comes out of a divider (about 1.6V), it is correct
- *          only when inside the window
- */
-#define FEEDBACK_THRESHOLD_PROBING_3V3_LOW_V (0.7F)
-#define FEEDBACK_THRESHOLD_PROBING_3V3_HIGH_V (1.9F)
+#define FEEDBACK_THRESHOLD_HIGH_V5_V (1.52F)
+#define FEEDBACK_THRESHOLD_LOW_V5_V (1.21F)
 
 /*!
  * \brief High threshold of the 5V MCU feedback when the handcart is connected
  *
  * \details The voltage divider is different when the handcart is connected,
- *          so the voltage at the pin is lower
+ *          so the voltage at the pin is lower.
+ *          Was 1.0 V at the pin (5 V on the line for 3.3 V at the pin)
  */
-#define FEEDBACK_THRESHOLD_HIGH_HANDCART_V (1.0F)
+#define FEEDBACK_THRESHOLD_HIGH_HANDCART_V (1.52F)
+
+/*!
+ * \brief Window of the 3V3 probing feedback in V
+ *
+ * \details The 3V3 line is correct only when inside the window.
+ *          Were 0.7 V and 1.9 V at the pin (6.6 V on the line for 3.3 V at the pin)
+ */
+#define FEEDBACK_THRESHOLD_PROBING_3V3_LOW_V (1.4F)
+#define FEEDBACK_THRESHOLD_PROBING_3V3_HIGH_V (3.8F)
 
 /*!
  * \brief Time in ms an analog feedback can stay in error before the fault is set
@@ -216,7 +224,7 @@
  *          the PHC fault is set. Must cover the boot of the cellboards and of the
  *          IVT plus the slowest cycle time of the data the checks need (500 ms)
  */
-#define PHC_MAX_STARTUP_INTERVAL_MS (2000U)
+#define PHC_MAX_STARTUP_INTERVAL_MS (2500U)
 
 /*! \} */
 
@@ -418,6 +426,24 @@
  *          to none).
  */
 #define FLASH_CONTROL_MAX_MESSAGE_INTERVAL_MS (1000U)
+
+/*! \} */
+
+/*!* ######################### PCU ####################################### *!*/
+
+/*!
+ * \defgroup pcu-conf
+ * \brief Configuration of the Pack Control Unit (PCU)
+ * \{
+ */
+
+/*!
+ * \brief Time in ms the AMS is kept active at startup before being released
+ *
+ * \details Counted from \ref pcu_api_ams_startup, keeps the AMS on long enough
+ *          for the cockpit POST to see it
+ */
+#define PCU_AMS_STARTUP_DELAY_MS (2000U)
 
 /*! \} */
 

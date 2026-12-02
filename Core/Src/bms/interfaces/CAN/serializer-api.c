@@ -334,27 +334,6 @@ EAGLETRT_STATIC enum CanPrimaryTsacstatusCellboard1status prv_cellboard_state_to
     }
 }
 
-/*!
- * \brief Get the voltage measured by an analog feedback
- *
- * \param[in] index The index of the analog feedback
- *
- * \return The voltage of the analog feedback in V
- */
-EAGLETRT_STATIC volt prv_feedback_voltage(enum FeedbackAnalogIndex index) {
-    const volt value = feedback_api_get_analog_value(index);
-
-    switch (index) {
-        // The AIRs feedback line is not at the shutdown circuit voltage
-        case FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC:
-        case FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC:
-            return FEEDBACK_TO_AIR_VOLT(value);
-        // TODO: check if the remaining feedbacks need the shutdown scaling
-        default:
-            return FEEDBACK_TO_SD_VOLT(value);
-    }
-}
-
 void serializer_api_init(void) {
     memset(&serializer_handler, 0, sizeof(serializer_handler));
 
@@ -704,19 +683,19 @@ enum SerializerReturnCode serializer_api_get_feedback_message(struct SerializerM
     payload->airnopencom = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_AIRN_CLOSE_COM) ? 1U : 0U;
     payload->prechargeopencom = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_PRECHARGE_CLOSE_COM) ? 1U : 0U;
     payload->airpopencom = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_AIRP_CLOSE_COM) ? 1U : 0U;
-    payload->airnopenmec = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC);
+    payload->airnopenmec = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC);
     payload->prechargeopenmec = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_PRECHARGE_OPEN_MEC) ? 1U : 0U;
-    payload->airpopenmec = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC);
+    payload->airpopenmec = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC);
     payload->tslessthan60v = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_TS_LESS_THAN_60V) ? 1U : 0U;
     payload->plausiblestatelatched = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_PLAUSIBLE_STATE_LATCHED) ? 1U : 0U;
     payload->plausiblestatepersisted = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_PLAUSIBLE_STATE_PERSISTED) ? 1U : 0U;
     payload->plausiblestate = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_PLAUSIBLE_STATE) ? 1U : 0U;
-    payload->plausiblestaterc = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC);
+    payload->plausiblestaterc = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC);
     payload->bmsfaultcockpitled = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_AMS_FAULT_COCKPIT_LED) ? 1U : 0U;
     payload->imdfaultcockpitled = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_IMD_FAULT_COCKPIT_LED) ? 1U : 0U;
     // There is no external fault cockpit LED feedback, the latch drives it
     payload->extfaultcockpitled = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_EXT_FAULT_LATCHED) ? 1U : 0U;
-    payload->tsalgreen = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_TSAL_GREEN);
+    payload->tsalgreen = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_TSAL_GREEN);
     return SERIALIZER_RC_OK;
 }
 
@@ -768,14 +747,14 @@ enum SerializerReturnCode serializer_api_get_shutdown_message(struct SerializerM
     prv_reset_message(message, CAN_PRIMARY_MESSAGE_FRAME_ID_TSACMAINBOARDSHUTDOWN);
 
     struct CanPrimaryTsacmainboardshutdown *payload = &message->payload.tsacmainboardshutdown;
-    payload->interlocktsacvoltage = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_SD_OUT);
-    payload->amsvoltage = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_SD_AMS_FB);
+    payload->interlocktsacvoltage = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_SD_OUT);
+    payload->amsvoltage = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_SD_AMS_FB);
     payload->imdstatus = (uint8_t)prv_imd_status_to_can(sensing_api_get_imd_status());
-    payload->imdvoltage = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_SD_IMD_FB);
-    payload->airnvoltage = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC);
-    payload->airpvoltage = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC);
+    payload->imdvoltage = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_SD_IMD_FB);
+    payload->airnvoltage = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC);
+    payload->airpvoltage = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC);
     // The precharge feedback is digital, it is reported as the full scale of the shutdown circuit when high
-    payload->prechargevoltage = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_PRECHARGE_OPEN_MEC) ? FEEDBACK_SD_VREF : 0.F;
+    payload->prechargevoltage = feedback_api_get_digital_value(FEEDBACK_DIGITAL_INDEX_PRECHARGE_OPEN_MEC) ? SERIALIZER_PRECHARGE_HIGH_V : 0.F;
     return SERIALIZER_RC_OK;
 }
 
@@ -787,8 +766,8 @@ enum SerializerReturnCode serializer_api_get_feedback_shutdown_message(struct Se
     prv_reset_message(message, CAN_PRIMARY_MESSAGE_FRAME_ID_TSACMAINBOARDFEEDBACKSHUTDOWN);
 
     struct CanPrimaryTsacmainboardfeedbackshutdown *payload = &message->payload.tsacmainboardfeedbackshutdown;
-    payload->sdin = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_SD_IN);
-    payload->sdend = prv_feedback_voltage(FEEDBACK_ANALOG_INDEX_SD_END);
+    payload->sdin = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_SD_IN);
+    payload->sdend = feedback_api_get_analog_value(FEEDBACK_ANALOG_INDEX_SD_END);
     return SERIALIZER_RC_OK;
 }
 

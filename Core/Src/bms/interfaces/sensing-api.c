@@ -76,6 +76,35 @@ EAGLETRT_STATIC const struct SensingAdcRoute sensing_adc_2_routes[SENSING_ADC_2_
     [SENSING_ADC_2_CHANNEL_AIRP_OPEN_MEC] = { SENSING_TARGET_FEEDBACK, FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC      }
 };
 
+/*! \brief Divider of a feedback from its configuration (SENSING_FEEDBACK_<NAME>_* in sensing.h) */
+#define SENSING_DIVIDER(NAME)                                                     \
+    {                                                                             \
+        .r_top = SENSING_FEEDBACK_##NAME##_R_TOP_OHM,                             \
+        .r_bottom = SENSING_FEEDBACK_##NAME##_R_BOTTOM_OHM,                       \
+        .correction_multiplier = SENSING_FEEDBACK_##NAME##_CORRECTION_MULTIPLIER, \
+        .correction_offset = SENSING_FEEDBACK_##NAME##_CORRECTION_OFFSET_V        \
+    }
+
+/*!
+ * \brief Divider in front of every analog feedback
+ *
+ * \details Every feedback must have one, a missing one (bottom resistor or multiplier 0) fails the init
+ */
+EAGLETRT_STATIC const struct SensingDivider sensing_feedback_dividers[FEEDBACK_ANALOG_INDEX_COUNT] = {
+    [FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC] = SENSING_DIVIDER(AIR),
+    [FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC] = SENSING_DIVIDER(AIR),
+    [FEEDBACK_ANALOG_INDEX_IMD_OK] = SENSING_DIVIDER(AIR),
+    [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = SENSING_DIVIDER(AIR),
+    [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = SENSING_DIVIDER(AIR),
+    [FEEDBACK_ANALOG_INDEX_PROBING_3V3] = SENSING_DIVIDER(PROBING_3V3),
+    [FEEDBACK_ANALOG_INDEX_SD_IMD_FB] = SENSING_DIVIDER(AIR),
+    [FEEDBACK_ANALOG_INDEX_SD_AMS_FB] = SENSING_DIVIDER(SD),
+    [FEEDBACK_ANALOG_INDEX_SD_OUT] = SENSING_DIVIDER(SD),
+    [FEEDBACK_ANALOG_INDEX_SD_IN] = SENSING_DIVIDER(SD),
+    [FEEDBACK_ANALOG_INDEX_SD_END] = SENSING_DIVIDER(SD),
+    [FEEDBACK_ANALOG_INDEX_V5_MCU] = SENSING_DIVIDER(V5)
+};
+
 /*! \brief Routing table and number of samples of every MCU ADC */
 EAGLETRT_STATIC const struct {
     const struct SensingAdcRoute *routes;
@@ -93,6 +122,19 @@ EAGLETRT_STATIC const struct {
  */
 EAGLETRT_STATIC volt prv_sensing_adc_raw_to_volt(raw_volt raw) {
     return MAINBOARD_ADC_RAW_VALUE_TO_VOLT(raw, SENSING_ADC_VREF, SENSING_ADC_RESOLUTION); //NOLINT
+}
+
+/*!
+ * \brief Convert the voltage at the pin of an analog feedback to the voltage of its line
+ *
+ * \param index The analog feedback
+ * \param value The voltage at the pin in V
+ * \return The line voltage in V
+ */
+EAGLETRT_STATIC volt prv_sensing_feedback_to_volt(enum FeedbackAnalogIndex index, volt value) {
+    const struct SensingDivider *const divider = &sensing_feedback_dividers[index];
+    const volt nominal = value * (divider->r_top + divider->r_bottom) / divider->r_bottom;
+    return EAGLETRT_API_MAX(0.F, (nominal * divider->correction_multiplier) - divider->correction_offset);
 }
 
 /*!
@@ -173,9 +215,11 @@ EAGLETRT_STATIC void prv_sensing_process_adc_samples(enum SensingAdc adc) {
         const volt value = prv_sensing_adc_raw_to_volt(sensing_handler.adc_samples[adc][i]);
 
         switch (routes[i].target) {
-            case SENSING_TARGET_FEEDBACK:
-                EAGLETRT_API_UNUSED(feedback_api_set_analog_value((enum FeedbackAnalogIndex)routes[i].index, value));
+            case SENSING_TARGET_FEEDBACK: {
+                const enum FeedbackAnalogIndex index = (enum FeedbackAnalogIndex)routes[i].index;
+                EAGLETRT_API_UNUSED(feedback_api_set_analog_value(index, prv_sensing_feedback_to_volt(index, value)));
                 break;
+            }
             case SENSING_TARGET_COOLING_TEMP:
                 EAGLETRT_API_UNUSED(internal_temperatures_api_set_value(
                     (enum InternalTemperaturesIndex)routes[i].index,
@@ -390,6 +434,15 @@ enum SensingReturnCode sensing_api_init(const struct SensingInitData *const data
         data->spi_send_receive == NULL) {
         MAINBOARD_LOGGER_ERROR("Sensing: NULL init data");
         return SENSING_RC_NULL_POINTER;
+    }
+
+    // A missing divider would divide by 0 or read the feedback as 0 V
+    for (size_t i = 0U; i < FEEDBACK_ANALOG_INDEX_COUNT; ++i) {
+        const struct SensingDivider *const divider = &sensing_feedback_dividers[i];
+        if (divider->r_bottom <= 0.F || divider->r_top < 0.F || divider->correction_multiplier <= 0.F) {
+            MAINBOARD_LOGGER_ERROR("Sensing: missing or invalid divider of analog feedback %u", (unsigned)i);
+            return SENSING_RC_INVALID_DATA;
+        }
     }
 
     memset(&sensing_handler, 0, sizeof(sensing_handler));

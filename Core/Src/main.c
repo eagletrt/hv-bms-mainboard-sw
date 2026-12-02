@@ -140,8 +140,8 @@ int main(void) {
     can_configure_and_start_primary(gpio_read_hc_connected());
 
     /*
-     * Open the relays and pull the AMS OK pin high as soon as possible,
-     * the GPIO initialization leaves them low (relays closed, AMS active)
+     * Open the relays as soon as possible, the GPIO initialization leaves them
+     * low (relays closed, AMS active). The AMS stays active until its startup delay
      */
     if (pcu_api_init(gpio_pcu_set_state, system_reset) != PCU_RC_OK) {
         Error_Handler();
@@ -171,6 +171,11 @@ int main(void) {
     };
 
     EAGLETRT_API_UNUSED(post_api_run(&init_data));
+
+    // After the POST, which initializes the watchdog pool, the AMS is released at the end of the delay
+    if (pcu_api_ams_startup() != PCU_RC_OK) {
+        Error_Handler();
+    }
 
     MAINBOARD_LOGGER_INFO("POST ran, starting main application, press h for the console commands");
 

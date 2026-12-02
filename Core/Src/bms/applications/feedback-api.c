@@ -23,10 +23,17 @@
 
 EAGLETRT_STATIC struct FeedbackHandler feedback_handler;
 
-/*! \brief Standard profile, used by most of the analog feedback */
-EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_standard = {
-    .low = FEEDBACK_THRESHOLD_LOW_V,
-    .high = FEEDBACK_THRESHOLD_HIGH_V,
+/*! \brief Profile of the feedback on the shutdown circuit */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_sd = {
+    .low = FEEDBACK_THRESHOLD_LOW_SD_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_SD_V,
+    .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
+};
+
+/*! \brief Profile of the 5V MCU feedback */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_v5 = {
+    .low = FEEDBACK_THRESHOLD_LOW_V5_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_V5_V,
     .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
 };
 
@@ -61,15 +68,15 @@ EAGLETRT_STATIC const struct FeedbackAnalogThreshold *const feedback_analog_thre
     [FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC] = &feedback_thr_air,
     [FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC] = &feedback_thr_air,
     [FEEDBACK_ANALOG_INDEX_IMD_OK] = &feedback_thr_imd,
-    [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = &feedback_thr_standard,
+    [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = &feedback_thr_sd,
     [FEEDBACK_ANALOG_INDEX_PROBING_3V3] = &feedback_thr_probing_3v3,
-    [FEEDBACK_ANALOG_INDEX_SD_IMD_FB] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_SD_AMS_FB] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_SD_OUT] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_SD_IN] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_SD_END] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_V5_MCU] = &feedback_thr_standard
+    [FEEDBACK_ANALOG_INDEX_SD_IMD_FB] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_SD_AMS_FB] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_SD_OUT] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_SD_IN] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_SD_END] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_V5_MCU] = &feedback_thr_v5
 };
 
 /*! \brief Mainboard status condition of every digital feedback */
