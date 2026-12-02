@@ -55,6 +55,12 @@ enum SerializerTasksID : uint8_t {
     SERIALIZER_TASKS_SEND_CELLBOARD4_VOLTAGE,             /*!< Send the cellboard 4 voltages message */
     SERIALIZER_TASKS_SEND_CELLBOARD5_VOLTAGE,             /*!< Send the cellboard 5 voltages message */
     SERIALIZER_TASKS_SEND_CELLBOARD6_VOLTAGE,             /*!< Send the cellboard 6 voltages message */
+    SERIALIZER_TASKS_SEND_CELLBOARD1_VOLTAGE_INFO,        /*!< Send the cellboard 1 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD2_VOLTAGE_INFO,        /*!< Send the cellboard 2 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD3_VOLTAGE_INFO,        /*!< Send the cellboard 3 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD4_VOLTAGE_INFO,        /*!< Send the cellboard 4 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD5_VOLTAGE_INFO,        /*!< Send the cellboard 5 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD6_VOLTAGE_INFO,        /*!< Send the cellboard 6 voltages info message */
     SERIALIZER_TASKS_SEND_TEMPERATURE_INFO,               /*!< Send the internal temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD1_TEMPERATURE,         /*!< Send the cellboard 1 temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD2_TEMPERATURE,         /*!< Send the cellboard 2 temperatures message */
@@ -62,6 +68,12 @@ enum SerializerTasksID : uint8_t {
     SERIALIZER_TASKS_SEND_CELLBOARD4_TEMPERATURE,         /*!< Send the cellboard 4 temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD5_TEMPERATURE,         /*!< Send the cellboard 5 temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD6_TEMPERATURE,         /*!< Send the cellboard 6 temperatures message */
+    SERIALIZER_TASKS_SEND_CELLBOARD1_TEMPERATURE_INFO,    /*!< Send the cellboard 1 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD2_TEMPERATURE_INFO,    /*!< Send the cellboard 2 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD3_TEMPERATURE_INFO,    /*!< Send the cellboard 3 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD4_TEMPERATURE_INFO,    /*!< Send the cellboard 4 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD5_TEMPERATURE_INFO,    /*!< Send the cellboard 5 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD6_TEMPERATURE_INFO,    /*!< Send the cellboard 6 temperatures info message */
     SERIALIZER_TASKS_SEND_COOLING_TEMPERATURE1,           /*!< Send the first cooling temperatures message */
     SERIALIZER_TASKS_SEND_COOLING_TEMPERATURE2,           /*!< Send the second cooling temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD1_BALANCING,           /*!< Send the cellboard 1 balancing status message */
@@ -70,12 +82,14 @@ enum SerializerTasksID : uint8_t {
     SERIALIZER_TASKS_SEND_CELLBOARD4_BALANCING,           /*!< Send the cellboard 4 balancing status message */
     SERIALIZER_TASKS_SEND_CELLBOARD5_BALANCING,           /*!< Send the cellboard 5 balancing status message */
     SERIALIZER_TASKS_SEND_CELLBOARD6_BALANCING,           /*!< Send the cellboard 6 balancing status message */
+    SERIALIZER_TASKS_SEND_BALANCING_INFO,                 /*!< Send the balancing info message */
     SERIALIZER_TASKS_SEND_CELLBOARD1_BAL_TEMPERATURE,     /*!< Send the cellboard 1 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD2_BAL_TEMPERATURE,     /*!< Send the cellboard 2 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD3_BAL_TEMPERATURE,     /*!< Send the cellboard 3 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD4_BAL_TEMPERATURE,     /*!< Send the cellboard 4 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD5_BAL_TEMPERATURE,     /*!< Send the cellboard 5 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD6_BAL_TEMPERATURE,     /*!< Send the cellboard 6 discharge resistor temperatures message */
+    SERIALIZER_TASKS_SEND_DISCHARGE_TEMPERATURE_INFO,     /*!< Send the pack discharge resistor temperatures info message */
     SERIALIZER_TASKS_SEND_IMD_STATUS,                     /*!< Send the IMD status message */
     SERIALIZER_TASKS_SEND_FEEDBACK,                       /*!< Send the feedback message */
     SERIALIZER_TASKS_SEND_SHUTDOWN,                       /*!< Send the shutdown message */

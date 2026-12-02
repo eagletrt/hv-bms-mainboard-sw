@@ -500,7 +500,7 @@ EAGLETRT_STATIC const struct CanCommunicationRouterRoute bms_routes[] = {
  */
 EAGLETRT_STATIC const struct CanCommunicationRouterRoute *prv_find_bms_route(uint32_t id) {
     for (size_t i = 0U; i < sizeof(bms_routes) / sizeof(bms_routes[0]); ++i) {
-        if (bms_routes[i].id == id) {
+        if ((uint32_t)bms_routes[i].id == id) {
             return &bms_routes[i];
         }
     }

@@ -56,6 +56,18 @@ enum SerializerReturnCode serializer_api_get_balancing_set_message(struct Serial
 enum SerializerReturnCode serializer_api_get_balancing_message(enum CellboardId cellboard, struct SerializerMessage *message);
 
 /*!
+ * \brief Build the balancing info message (TsacMainboardBalancingInfo)
+ *
+ * \details Carries whether the discharge is active, the target voltage, the threshold and whether the pack is balanced
+ *
+ * \param[out] message The message to fill
+ *
+ * \retval SERIALIZER_RC_NULL_POINTER if message is NULL
+ * \retval SERIALIZER_RC_OK otherwise
+ */
+enum SerializerReturnCode serializer_api_get_balancing_info_message(struct SerializerMessage *message);
+
+/*!
  * \brief Build the first cooling temperatures message (TsacMainboardCoolingTemperature1)
  *
  * \details Carries the inlet and the outlets from 1 to 3
@@ -200,6 +212,18 @@ enum SerializerReturnCode serializer_api_get_temperatures_info_message(struct Se
 enum SerializerReturnCode serializer_api_get_cellboard_temperatures_message(enum CellboardId cellboard, struct SerializerMessage *message);
 
 /*!
+ * \brief Build the cell temperatures info message of a cellboard (TsacCellboardNTemperatureInfo)
+ *
+ * \param[in] cellboard The cellboard id
+ * \param[out] message The message to fill
+ *
+ * \retval SERIALIZER_RC_NULL_POINTER if message is NULL
+ * \retval SERIALIZER_RC_INVALID_CELLBOARD if the given cellboard does not exist
+ * \retval SERIALIZER_RC_OK otherwise
+ */
+enum SerializerReturnCode serializer_api_get_cellboard_temperature_info_message(enum CellboardId cellboard, struct SerializerMessage *message);
+
+/*!
  * \brief Build the discharge resistor temperatures message of a cellboard (TsacCellboardNBalancingTemperature)
  *
  * \param[in] cellboard The cellboard id
@@ -210,6 +234,16 @@ enum SerializerReturnCode serializer_api_get_cellboard_temperatures_message(enum
  * \retval SERIALIZER_RC_OK otherwise
  */
 enum SerializerReturnCode serializer_api_get_balancing_temperatures_message(enum CellboardId cellboard, struct SerializerMessage *message);
+
+/*!
+ * \brief Build the discharge resistor temperatures info message of the pack (TsacMainboardDischargeTemperatureInfo)
+ *
+ * \param[out] message The message to fill
+ *
+ * \retval SERIALIZER_RC_NULL_POINTER if message is NULL
+ * \retval SERIALIZER_RC_OK otherwise
+ */
+enum SerializerReturnCode serializer_api_get_discharge_temperatures_info_message(struct SerializerMessage *message);
 
 /*!
  * \brief Build the mainboard firmware version message (TsacMainboardVersion)
@@ -324,5 +358,17 @@ enum SerializerReturnCode serializer_api_get_cellboard_libcan_version_info_messa
  * \retval SERIALIZER_RC_OK otherwise
  */
 enum SerializerReturnCode serializer_api_get_cellboard_voltages_message(enum CellboardId cellboard, struct SerializerMessage *message);
+
+/*!
+ * \brief Build the cell voltages info message of a cellboard (TsacCellboardNVoltageInfo)
+ *
+ * \param[in] cellboard The cellboard id
+ * \param[out] message The message to fill
+ *
+ * \retval SERIALIZER_RC_NULL_POINTER if message is NULL
+ * \retval SERIALIZER_RC_INVALID_CELLBOARD if the given cellboard does not exist
+ * \retval SERIALIZER_RC_OK otherwise
+ */
+enum SerializerReturnCode serializer_api_get_cellboard_voltage_info_message(enum CellboardId cellboard, struct SerializerMessage *message);
 
 #endif // SERIALIZER_API_H

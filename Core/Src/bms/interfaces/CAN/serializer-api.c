@@ -134,6 +134,19 @@ static_assert(sizeof(struct CanPrimaryTsaccellboard6error) == sizeof(struct CanP
 static_assert(CELLBOARDS_MONITOR_ERROR_COUNT == 10U, "The cellboard errors message carries 10 errors per cellboard");
 static_assert(CELLBOARDS_MONITOR_OPEN_WIRE_COUNT == 13U, "The cellboard errors message carries 13 open wires per cellboard");
 
+// The voltage and temperature info messages of all the cellboards are written through the cellboard 1 member
+static_assert(sizeof(struct CanPrimaryTsaccellboard2voltageinfo) == sizeof(struct CanPrimaryTsaccellboard1voltageinfo), "Layout mismatch");
+static_assert(sizeof(struct CanPrimaryTsaccellboard3voltageinfo) == sizeof(struct CanPrimaryTsaccellboard1voltageinfo), "Layout mismatch");
+static_assert(sizeof(struct CanPrimaryTsaccellboard4voltageinfo) == sizeof(struct CanPrimaryTsaccellboard1voltageinfo), "Layout mismatch");
+static_assert(sizeof(struct CanPrimaryTsaccellboard5voltageinfo) == sizeof(struct CanPrimaryTsaccellboard1voltageinfo), "Layout mismatch");
+static_assert(sizeof(struct CanPrimaryTsaccellboard6voltageinfo) == sizeof(struct CanPrimaryTsaccellboard1voltageinfo), "Layout mismatch");
+
+static_assert(sizeof(struct CanPrimaryTsaccellboard2temperatureinfo) == sizeof(struct CanPrimaryTsaccellboard1temperatureinfo), "Layout mismatch");
+static_assert(sizeof(struct CanPrimaryTsaccellboard3temperatureinfo) == sizeof(struct CanPrimaryTsaccellboard1temperatureinfo), "Layout mismatch");
+static_assert(sizeof(struct CanPrimaryTsaccellboard4temperatureinfo) == sizeof(struct CanPrimaryTsaccellboard1temperatureinfo), "Layout mismatch");
+static_assert(sizeof(struct CanPrimaryTsaccellboard5temperatureinfo) == sizeof(struct CanPrimaryTsaccellboard1temperatureinfo), "Layout mismatch");
+static_assert(sizeof(struct CanPrimaryTsaccellboard6temperatureinfo) == sizeof(struct CanPrimaryTsaccellboard1temperatureinfo), "Layout mismatch");
+
 /*! \brief Frame ID of the balancing message of each cellboard */
 EAGLETRT_STATIC const enum CanPrimaryMessageFrameId balancing_frame_ids[CELLBOARD_COUNT] = {
     [CELLBOARD_ID_0] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD1BALANCING,
@@ -222,6 +235,26 @@ EAGLETRT_STATIC const enum CanPrimaryMessageFrameId cellboard_errors_frame_ids[C
     [CELLBOARD_ID_3] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD4ERROR,
     [CELLBOARD_ID_4] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD5ERROR,
     [CELLBOARD_ID_5] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD6ERROR,
+};
+
+/*! \brief Frame ID of the voltage info message of each cellboard */
+EAGLETRT_STATIC const enum CanPrimaryMessageFrameId cellboard_voltage_info_frame_ids[CELLBOARD_COUNT] = {
+    [CELLBOARD_ID_0] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD1VOLTAGEINFO,
+    [CELLBOARD_ID_1] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD2VOLTAGEINFO,
+    [CELLBOARD_ID_2] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD3VOLTAGEINFO,
+    [CELLBOARD_ID_3] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD4VOLTAGEINFO,
+    [CELLBOARD_ID_4] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD5VOLTAGEINFO,
+    [CELLBOARD_ID_5] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD6VOLTAGEINFO,
+};
+
+/*! \brief Frame ID of the temperature info message of each cellboard */
+EAGLETRT_STATIC const enum CanPrimaryMessageFrameId cellboard_temperature_info_frame_ids[CELLBOARD_COUNT] = {
+    [CELLBOARD_ID_0] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD1TEMPERATUREINFO,
+    [CELLBOARD_ID_1] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD2TEMPERATUREINFO,
+    [CELLBOARD_ID_2] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD3TEMPERATUREINFO,
+    [CELLBOARD_ID_3] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD4TEMPERATUREINFO,
+    [CELLBOARD_ID_4] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD5TEMPERATUREINFO,
+    [CELLBOARD_ID_5] = CAN_PRIMARY_MESSAGE_FRAME_ID_TSACCELLBOARD6TEMPERATUREINFO,
 };
 
 /*!
@@ -398,6 +431,21 @@ enum SerializerReturnCode serializer_api_get_balancing_message(enum CellboardId 
     // of the first byte, which is already the layout of the balancing status flag
     const uint32_t cells = bal_control_api_get_balancing_status(cellboard);
     memcpy(&message->payload.tsaccellboard1balancing, &cells, SERIALIZER_BALANCING_FLAG_SIZE);
+    return SERIALIZER_RC_OK;
+}
+
+enum SerializerReturnCode serializer_api_get_balancing_info_message(struct SerializerMessage *message) {
+    if (message == NULL) {
+        return SERIALIZER_RC_NULL_POINTER;
+    }
+
+    prv_reset_message(message, CAN_PRIMARY_MESSAGE_FRAME_ID_TSACMAINBOARDBALANCINGINFO);
+
+    struct CanPrimaryTsacmainboardbalancinginfo *payload = &message->payload.tsacmainboardbalancinginfo;
+    payload->active = bal_control_api_is_discharging();
+    payload->target = bal_control_api_get_target_voltage();
+    payload->threshold = bal_control_api_get_threshold();
+    payload->pack_balanced = bal_control_api_is_pack_balanced();
     return SERIALIZER_RC_OK;
 }
 
@@ -715,6 +763,24 @@ enum SerializerReturnCode serializer_api_get_cellboard_temperatures_message(enum
     return SERIALIZER_RC_OK;
 }
 
+enum SerializerReturnCode serializer_api_get_cellboard_temperature_info_message(enum CellboardId cellboard, struct SerializerMessage *message) {
+    if (message == NULL) {
+        return SERIALIZER_RC_NULL_POINTER;
+    }
+    if (cellboard >= CELLBOARD_COUNT) {
+        return SERIALIZER_RC_INVALID_CELLBOARD;
+    }
+
+    prv_reset_message(message, cellboard_temperature_info_frame_ids[cellboard]);
+
+    const struct TemperaturesInfo info = temperatures_api_get_cell_temperatures_info(cellboard);
+    struct CanPrimaryTsaccellboard1temperatureinfo *payload = &message->payload.tsaccellboard1temperatureinfo;
+    payload->min = info.min;
+    payload->max = info.max;
+    payload->average = info.average;
+    return SERIALIZER_RC_OK;
+}
+
 enum SerializerReturnCode serializer_api_get_balancing_temperatures_message(enum CellboardId cellboard, struct SerializerMessage *message) {
     if (message == NULL) {
         return SERIALIZER_RC_NULL_POINTER;
@@ -732,6 +798,21 @@ enum SerializerReturnCode serializer_api_get_balancing_temperatures_message(enum
 
     // The payload is packed and can be unaligned, copy it instead of writing it through a float pointer
     memcpy(&message->payload.tsaccellboard1balancingtemperature, resistors, sizeof(resistors));
+    return SERIALIZER_RC_OK;
+}
+
+enum SerializerReturnCode serializer_api_get_discharge_temperatures_info_message(struct SerializerMessage *message) {
+    if (message == NULL) {
+        return SERIALIZER_RC_NULL_POINTER;
+    }
+
+    prv_reset_message(message, CAN_PRIMARY_MESSAGE_FRAME_ID_TSACMAINBOARDDISCHARGETEMPERATUREINFO);
+
+    const struct TemperaturesInfo info = temperatures_api_get_pack_discharge_temperatures_info();
+    struct CanPrimaryTsacmainboarddischargetemperatureinfo *payload = &message->payload.tsacmainboarddischargetemperatureinfo;
+    payload->min = info.min;
+    payload->max = info.max;
+    payload->average = info.average;
     return SERIALIZER_RC_OK;
 }
 
@@ -869,7 +950,24 @@ enum SerializerReturnCode serializer_api_get_cellboard_libcan_version_info_messa
 
 // VOLTAGES
 
-// TODO: add the voltages general info message once it exists in libcan
+enum SerializerReturnCode serializer_api_get_cellboard_voltage_info_message(enum CellboardId cellboard, struct SerializerMessage *message) {
+    if (message == NULL) {
+        return SERIALIZER_RC_NULL_POINTER;
+    }
+    if (cellboard >= CELLBOARD_COUNT) {
+        return SERIALIZER_RC_INVALID_CELLBOARD;
+    }
+
+    prv_reset_message(message, cellboard_voltage_info_frame_ids[cellboard]);
+
+    const struct VoltagesInfo info = voltages_api_get_cellboard_info(cellboard);
+    struct CanPrimaryTsaccellboard1voltageinfo *payload = &message->payload.tsaccellboard1voltageinfo;
+    payload->total = info.sum;
+    payload->average = info.average;
+    payload->min = info.min;
+    payload->max = info.max;
+    return SERIALIZER_RC_OK;
+}
 
 enum SerializerReturnCode serializer_api_get_cellboard_voltages_message(enum CellboardId cellboard, struct SerializerMessage *message) {
     if (message == NULL) {

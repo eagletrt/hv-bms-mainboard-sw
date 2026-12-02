@@ -111,6 +111,13 @@ const struct SerializerTask serializer_tasks[SERIALIZER_TASKS_COUNT] = {
     [SERIALIZER_TASKS_SEND_CELLBOARD5_VOLTAGE] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5voltage, serializer_api_get_cellboard_voltages_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD6_VOLTAGE] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6voltage, serializer_api_get_cellboard_voltages_message),
 
+    [SERIALIZER_TASKS_SEND_CELLBOARD1_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_0, can_primary_cycle_time_tsaccellboard1voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD2_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_1, can_primary_cycle_time_tsaccellboard2voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD3_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_2, can_primary_cycle_time_tsaccellboard3voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD4_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD5_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD6_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+
     // Temperatures
     [SERIALIZER_TASKS_SEND_TEMPERATURE_INFO] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardtemperatureinfo, serializer_api_get_temperatures_info_message),
 
@@ -120,6 +127,13 @@ const struct SerializerTask serializer_tasks[SERIALIZER_TASKS_COUNT] = {
     [SERIALIZER_TASKS_SEND_CELLBOARD4_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4temperature, serializer_api_get_cellboard_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD5_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5temperature, serializer_api_get_cellboard_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD6_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6temperature, serializer_api_get_cellboard_temperatures_message),
+
+    [SERIALIZER_TASKS_SEND_CELLBOARD1_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_0, can_primary_cycle_time_tsaccellboard1temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD2_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_1, can_primary_cycle_time_tsaccellboard2temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD3_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_2, can_primary_cycle_time_tsaccellboard3temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD4_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD5_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD6_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
 
     [SERIALIZER_TASKS_SEND_COOLING_TEMPERATURE1] = MB_TASK(LOW, can_primary_cycle_time_tsacmainboardcoolingtemperature1, serializer_api_get_cooling_temperatures_1_message),
     [SERIALIZER_TASKS_SEND_COOLING_TEMPERATURE2] = MB_TASK(LOW, can_primary_cycle_time_tsacmainboardcoolingtemperature2, serializer_api_get_cooling_temperatures_2_message),
@@ -132,12 +146,16 @@ const struct SerializerTask serializer_tasks[SERIALIZER_TASKS_COUNT] = {
     [SERIALIZER_TASKS_SEND_CELLBOARD5_BALANCING] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5balancing, serializer_api_get_balancing_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD6_BALANCING] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6balancing, serializer_api_get_balancing_message),
 
+    [SERIALIZER_TASKS_SEND_BALANCING_INFO] = MB_TASK(LOW, can_primary_cycle_time_tsacmainboardbalancinginfo, serializer_api_get_balancing_info_message),
+
     [SERIALIZER_TASKS_SEND_CELLBOARD1_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_0, can_primary_cycle_time_tsaccellboard1balancingtemperature, serializer_api_get_balancing_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD2_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_1, can_primary_cycle_time_tsaccellboard2balancingtemperature, serializer_api_get_balancing_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD3_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_2, can_primary_cycle_time_tsaccellboard3balancingtemperature, serializer_api_get_balancing_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD4_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4balancingtemperature, serializer_api_get_balancing_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD5_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5balancingtemperature, serializer_api_get_balancing_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD6_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6balancingtemperature, serializer_api_get_balancing_temperatures_message),
+
+    [SERIALIZER_TASKS_SEND_DISCHARGE_TEMPERATURE_INFO] = MB_TASK(LOW, can_primary_cycle_time_tsacmainboarddischargetemperatureinfo, serializer_api_get_discharge_temperatures_info_message),
 
     // Safety
     [SERIALIZER_TASKS_SEND_IMD_STATUS] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardimd, serializer_api_get_imd_message),
