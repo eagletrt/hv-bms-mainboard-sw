@@ -30,6 +30,13 @@ EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_sd = {
     .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
 };
 
+/*! \brief Profile of the logic feedback read through the AIR divider */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_logic = {
+    .low = FEEDBACK_THRESHOLD_LOW_LOGIC_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_LOGIC_V,
+    .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
+};
+
 /*! \brief Profile of the 5V MCU feedback */
 EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_v5 = {
     .low = FEEDBACK_THRESHOLD_LOW_V5_V,
@@ -68,10 +75,10 @@ EAGLETRT_STATIC const struct FeedbackAnalogThreshold *const feedback_analog_thre
     [FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC] = &feedback_thr_air,
     [FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC] = &feedback_thr_air,
     [FEEDBACK_ANALOG_INDEX_IMD_OK] = &feedback_thr_imd,
-    [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = &feedback_thr_sd,
-    [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = &feedback_thr_logic,
+    [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = &feedback_thr_logic,
     [FEEDBACK_ANALOG_INDEX_PROBING_3V3] = &feedback_thr_probing_3v3,
-    [FEEDBACK_ANALOG_INDEX_SD_IMD_FB] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_SD_IMD_FB] = &feedback_thr_logic,
     [FEEDBACK_ANALOG_INDEX_SD_AMS_FB] = &feedback_thr_sd,
     [FEEDBACK_ANALOG_INDEX_SD_OUT] = &feedback_thr_sd,
     [FEEDBACK_ANALOG_INDEX_SD_IN] = &feedback_thr_sd,

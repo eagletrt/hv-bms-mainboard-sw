@@ -62,11 +62,10 @@
  * Each divider has an empirical correction (MULTIPLIER, OFFSET) applied on top:
  * line = max(0, pin * (TOP + BOTTOM) / BOTTOM * MULTIPLIER - OFFSET), the feedback
  * module receives (and its thresholds are written in) the line voltage.
- * With MULTIPLIER 1 and OFFSET 0 the nominal divider is used
- *
- * TODO: PLACEHOLDERS, replace with the resistors of the schematic. The values
- *       only reproduce the ratios used so far (line at 3.3 V on the pin:
- *       SD 24 V, AIR 6 V, 5V 5 V, 3V3 probing 6.6 V)
+ * With MULTIPLIER 1 and OFFSET 0 the nominal divider is used.
+ * Line at 3.3 V on the pin: SD 26.47 V, AIR 6.01 V, 5V 6.01 V, 3V3 probing 6.6 V.
+ * The feedback thresholds in mainboard-conf.h are scaled with these ratios,
+ * update them together
  */
 
 /*! \brief Divider of the shutdown feedback */

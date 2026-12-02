@@ -62,14 +62,23 @@
  */
 
 /*!
- * \brief Thresholds of the shutdown feedback in V (SD_*, TSAL_GREEN, PLAUSIBLE_STATE_RC)
+ * \brief Thresholds of the shutdown feedback in V (SD_AMS_FB, SD_OUT, SD_IN, SD_END)
  *
  * \details Above HIGH the feedback is logically high, below LOW it is logically
  *          low, in between it is in an implausible (error) state.
- *          Were 1.0 V and 0.8 V at the pin (24 V on the line for 3.3 V at the pin)
+ *          Were 1.0 V and 0.8 V at the pin, SD divider (330k / 47k, x8.021)
  */
-#define FEEDBACK_THRESHOLD_HIGH_SD_V (7.27F)
-#define FEEDBACK_THRESHOLD_LOW_SD_V (5.82F)
+#define FEEDBACK_THRESHOLD_HIGH_SD_V (8.02F)
+#define FEEDBACK_THRESHOLD_LOW_SD_V (6.42F)
+
+/*!
+ * \brief Thresholds of the logic feedback in V (PLAUSIBLE_STATE_RC, TSAL_GREEN, SD_IMD_FB)
+ *
+ * \details Same meaning as the shutdown ones, but read through the AIR divider.
+ *          Were 1.0 V and 0.8 V at the pin, AIR divider (82k / 100k, x1.82)
+ */
+#define FEEDBACK_THRESHOLD_HIGH_LOGIC_V (1.82F)
+#define FEEDBACK_THRESHOLD_LOW_LOGIC_V (1.46F)
 
 /*!
  * \brief Thresholds of the AIRs mechanical feedback in V
@@ -77,7 +86,7 @@
  * \details With the TS on, the feedback line of a closed AIR rises from ~0 V up
  *          to ~2.5 V, while an open AIR reads ~5 V, so the thresholds sit
  *          between the two levels.
- *          Were 2.2 V and 1.6 V at the pin (6 V on the line for 3.3 V at the pin)
+ *          Were 2.2 V and 1.6 V at the pin, AIR divider (82k / 100k, x1.82)
  */
 #define FEEDBACK_THRESHOLD_HIGH_AIR_V (4.0F)
 #define FEEDBACK_THRESHOLD_LOW_AIR_V (2.91F)
@@ -85,33 +94,33 @@
 /*!
  * \brief Thresholds of the IMD feedback in V
  *
- * \details Were 1.0 V and 0.6 V at the pin (24 V on the line for 3.3 V at the pin)
+ * \details Were 1.0 V and 0.6 V at the pin, AIR divider (82k / 100k, x1.82)
  */
-#define FEEDBACK_THRESHOLD_HIGH_IMD_V (7.27F)
-#define FEEDBACK_THRESHOLD_LOW_IMD_V (4.36F)
+#define FEEDBACK_THRESHOLD_HIGH_IMD_V (1.82F)
+#define FEEDBACK_THRESHOLD_LOW_IMD_V (1.09F)
 
 /*!
  * \brief Thresholds of the 5V MCU feedback in V
  *
- * \details Were 1.0 V and 0.8 V at the pin (5 V on the line for 3.3 V at the pin)
+ * \details Were 1.0 V and 0.8 V at the pin, V5 divider (82k / 100k, x1.82)
  */
-#define FEEDBACK_THRESHOLD_HIGH_V5_V (1.52F)
-#define FEEDBACK_THRESHOLD_LOW_V5_V (1.21F)
+#define FEEDBACK_THRESHOLD_HIGH_V5_V (1.82F)
+#define FEEDBACK_THRESHOLD_LOW_V5_V (1.46F)
 
 /*!
  * \brief High threshold of the 5V MCU feedback when the handcart is connected
  *
  * \details The voltage divider is different when the handcart is connected,
  *          so the voltage at the pin is lower.
- *          Was 1.0 V at the pin (5 V on the line for 3.3 V at the pin)
+ *          Was 1.0 V at the pin, V5 divider (82k / 100k, x1.82)
  */
-#define FEEDBACK_THRESHOLD_HIGH_HANDCART_V (1.52F)
+#define FEEDBACK_THRESHOLD_HIGH_HANDCART_V (1.82F)
 
 /*!
  * \brief Window of the 3V3 probing feedback in V
  *
  * \details The 3V3 line is correct only when inside the window.
- *          Were 0.7 V and 1.9 V at the pin (6.6 V on the line for 3.3 V at the pin)
+ *          Were 0.7 V and 1.9 V at the pin, PROBING_3V3 divider (100k / 100k, x2)
  */
 #define FEEDBACK_THRESHOLD_PROBING_3V3_LOW_V (1.4F)
 #define FEEDBACK_THRESHOLD_PROBING_3V3_HIGH_V (3.8F)
