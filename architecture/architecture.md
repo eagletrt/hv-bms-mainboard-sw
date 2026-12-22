@@ -1,12 +1,12 @@
 # HV BMS mainboard: software architecture
 
 This document explains how the mainboard firmware is organized, who owns what, and
-why. It is written for people who work on the firmware. Exact thresholds and
+why. Exact thresholds and
 timeouts live in [`mainboard-conf.h`](../Core/Inc/common/mainboard-conf.h), which is
-the reference if a number here disagrees.
+the reference.
 
 The same design is drawn in [`mainboard_logic.png`](mainboard_logic.png). The diagram is
-simplified in a few places, see [Reading the diagram](#reading-the-diagram).
+simplified in a few places.
 
 ## Core rules
 
@@ -74,7 +74,7 @@ relays must be opened as soon as possible.
 5. serializer tasks, FSM and mainboard tasks
 
 A failed init sets `POST_FAILED` and the FSM goes from `INIT` to `FATAL`. The AMS output
-is kept active for a startup delay so that the cockpit POST can see it.
+is kept active for a startup delay so that the cockpit POST can see it, this is required by the rulebook.
 
 The main loop is cooperative, without an RTOS, and runs three routines:
 
@@ -285,8 +285,6 @@ All timeouts use one software pool, wrapped by `mainboard-watchdogs`. The wrappe
 structure that holds a running watchdog: the pool still points to it. This is why several
 modules refuse a second init.
 
-There is no timebase module: time is a millisecond counter given as a callback.
-
 ## Logger
 
 `mainboard-logger` wraps liblog and adds timestamps. Code that runs periodically logs only
@@ -336,18 +334,3 @@ Temporary or incomplete behavior in the current code:
 - **The cell under voltage check starts 2 s late**, until the cellboards send only valid values.
 - **The V5 feedback threshold with the handcart connected** still has to be tested.
 
-## Reading the diagram
-
-Where the diagram simplifies or differs from the code:
-
-| Diagram | Code |
-| --- | --- |
-| Serializer and `can-communication-info` in the application layer | Located in `bms/interfaces/CAN` |
-| The bridge forwards only to the BMS TX queue | It forwards in both directions, and sends directly without using the TX queues |
-| `can-communication-info` is connected only to `request-control` | It also sets the stale data faults |
-| Faults come from the PHC and `feedback` | `sensing`, `can-communication-info`, `post` and `mainboard-watchdogs` set faults too |
-| The PHC reads only the value modules | It also reads the IMD and voltage indicator conditions, and `bal-control` |
-| Dotted line between the FSM and the PHC | They are not connected directly, only through `mainboard-status` |
-| Balancing updates the threshold only when not discharging | That applies to the target. The threshold is updated by every accepted request |
-| Flashing suppresses CAN messages only for other boards | Low priority messages are suppressed for every target |
-| Every handler has init, start, stop and routine | `bal-control` has no routine |
