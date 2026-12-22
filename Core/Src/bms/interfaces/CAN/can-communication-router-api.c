@@ -38,6 +38,8 @@
 #include "cellboards-monitor-api.h"
 #include "request-control-api.h"
 #include "eagletrt-api.h"
+#include "mainboard-logger-api.h"
+#include "mainboard-status-api.h"
 
 // Every cellboard message must have the same layout as the cellboard 1 one
 static_assert(sizeof(struct CanBmsTsaccellboard2voltage) == sizeof(struct CanBmsTsaccellboard1voltage), "Layout mismatch");
@@ -368,6 +370,63 @@ EAGLETRT_STATIC void prv_handle_current(enum CellboardId cellboard, const union 
 }
 
 /*!
+ * \brief Last raw status received in a BmsSet message, UINT8_MAX before the first one
+ *
+ * \details Used to log the TS request coming from the ECU only when it changes
+ */
+EAGLETRT_STATIC uint8_t router_last_bmsset_status = UINT8_MAX;
+
+/*!
+ * \brief Get the name of a BmsSet status, used by the logs
+ *
+ * \param status The raw status received
+ *
+ * \returns The name of the status, "UNKNOWN" if it is not in the BmsSetStatus enum
+ */
+EAGLETRT_STATIC const char *prv_bmsset_status_name(const uint8_t status) {
+    switch (status) {
+        case CAN_PRIMARY_BMS_SET_STATUS_OFF:
+            return "OFF";
+        case CAN_PRIMARY_BMS_SET_STATUS_ON:
+            return "ON";
+        case CAN_PRIMARY_BMS_SET_STATUS_KEEP:
+            return "KEEP";
+        default:
+            return "UNKNOWN";
+    }
+}
+
+/*!
+ * \brief Log the TS request received from the ECU, so that every TS on/off can be traced back to it
+ *
+ * \details Logged when the raw status changes, or when it disagrees with the current
+ *          request (e.g. after the BmsSet timeout cleared it). A status that is neither
+ *          ON nor OFF is a warning, since it is turned into a TS off request
+ *
+ * \param status The raw status received
+ * \param on true if the status is turned into a TS on request, false for TS off
+ */
+EAGLETRT_STATIC void prv_log_bmsset_status(const uint8_t status, const bool on) {
+    const enum MainboardStatusRequest request = on ? MAINBOARD_STATUS_REQUEST_TS_ON : MAINBOARD_STATUS_REQUEST_TS_OFF;
+
+    if ((status == router_last_bmsset_status) && mainboard_status_api_is_request_set(request)) {
+        return;
+    }
+    router_last_bmsset_status = status;
+
+    if (on || (status == CAN_PRIMARY_BMS_SET_STATUS_OFF)) {
+        MAINBOARD_LOGGER_INFO("ECU BmsSet: status %u (%s) -> TS %s request",
+                              (unsigned)status,
+                              prv_bmsset_status_name(status),
+                              on ? "on" : "off");
+    } else {
+        MAINBOARD_LOGGER_WARNING("ECU BmsSet: status %u (%s) not handled -> TS off request",
+                                 (unsigned)status,
+                                 prv_bmsset_status_name(status));
+    }
+}
+
+/*!
  * \brief Forward a request to the request control
  *
  * \param[in] request The request to forward
@@ -592,13 +651,15 @@ enum CanCommunicationReturnCode can_communication_router_api_receive_primary(str
             EAGLETRT_API_UNUSED(can_communication_info_handle_message(CAN_NETWORK_PRIMARY, frame->id));
 
             // Anything that is not an explicit "on" turns the TS off
+            const uint8_t status = (uint8_t)message.bmsset.status;
+            const bool on = (status == CAN_PRIMARY_BMS_SET_STATUS_ON);
+            prv_log_bmsset_status(status, on);
+
             const struct RequestControlRequest request = {
                 .request_type = REQUEST_CONTROL_REQUEST_TS,
                 .request_data = {
-                                 .ts_request_state = (message.bmsset.status == 1U)
-                                            ? REQUEST_CONTROL_TS_REQUEST_STATE_ON
-                                            : REQUEST_CONTROL_TS_REQUEST_STATE_OFF,
-                                 }, // TODO: modify once the canlib is updated
+                                 .ts_request_state = on ? REQUEST_CONTROL_TS_REQUEST_STATE_ON : REQUEST_CONTROL_TS_REQUEST_STATE_OFF,
+                                 }, // TODO: handle CAN_PRIMARY_BMS_SET_STATUS_KEEP, now in the canlib
             };
             return prv_forward_request(request);
         }

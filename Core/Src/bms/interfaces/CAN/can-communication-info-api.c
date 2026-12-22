@@ -246,24 +246,28 @@ EAGLETRT_STATIC void prv_handle_bms_message_fatal(const struct CanCommunicationI
  */
 EAGLETRT_STATIC void prv_handle_primary_message_fatal(const struct CanCommunicationInfoMessage *message) {
     struct RequestControlRequest request = { 0 };
+    const char *effect = NULL;
 
     switch (message->id) {
         case CAN_PRIMARY_MESSAGE_FRAME_ID_BMSSET:
             request.request_type = REQUEST_CONTROL_REQUEST_TS;
             request.request_data.ts_request_state = REQUEST_CONTROL_TS_REQUEST_STATE_OFF;
+            effect = "ECU BmsSet timed out -> TS off request";
             break;
 
         case CAN_PRIMARY_MESSAGE_FRAME_ID_RASPBERRYTSACBALANCINGSET:
             request.request_type = REQUEST_CONTROL_REQUEST_BALANCING;
             request.request_data.balancing_request_data.start = false;
             request.request_data.balancing_request_data.parameters.threshold = bal_control_api_get_threshold();
+            effect = "balancing set timed out -> balancing stopped";
             break;
 
         default:
             return;
     }
 
-    MAINBOARD_LOGGER_WARNING("CAN primary: 0x%03" PRIX32 " dropped %u times in a row, request cleared",
+    MAINBOARD_LOGGER_WARNING("%s (0x%03" PRIX32 " dropped %u times in a row)",
+                             effect,
                              (uint32_t)message->id,
                              (unsigned)message->max_dropped);
     EAGLETRT_API_UNUSED(request_control_api_handle_request(request));

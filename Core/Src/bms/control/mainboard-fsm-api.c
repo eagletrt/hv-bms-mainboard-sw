@@ -140,18 +140,23 @@ EAGLETRT_STATIC void prv_mainboard_fsm_log_mismatches(const enum MainboardFsmSte
 /*!
  * \brief Checks shared by every state of the TS on procedure, run before the step checks
  *
- * \details Any fault goes to FATAL, a TS off request (or an ECU timeout) goes to DISCHARGE_TS
+ * \details Any fault goes to FATAL, a TS off request (or an ECU timeout) goes to DISCHARGE_TS.
+ *          A TS off request also logs the conditions of the step that were not met yet,
+ *          so an aborted procedure tells where it was stuck
+ *
+ * \param step The step the current state is waiting for
  *
  * \returns true if a transition was requested and the state must not run other checks, false otherwise
  */
-EAGLETRT_STATIC bool prv_mainboard_fsm_check_ts_abort(void) {
+EAGLETRT_STATIC bool prv_mainboard_fsm_check_ts_abort(const enum MainboardFsmStep step) {
     if (mainboard_status_api_has_faults()) {
         MAINBOARD_LOGGER_ERROR("FSM: TS on procedure aborted by a fault");
         prv_mainboard_fsm_transition_to(MAINBOARD_FSM_STATE_FATAL);
         return true;
     }
     if (mainboard_status_api_is_request_set(MAINBOARD_STATUS_REQUEST_TS_OFF)) {
-        MAINBOARD_LOGGER_INFO("FSM: TS off requested");
+        MAINBOARD_LOGGER_INFO("FSM: TS off request, aborting TS on in %s (conditions still unmet listed below)", prv_mainboard_fsm_state_name(mainboard_fsm_api_get_state()));
+        prv_mainboard_fsm_log_mismatches(step);
         prv_mainboard_fsm_transition_to(MAINBOARD_FSM_STATE_DISCHARGE_TS);
         return true;
     }
@@ -423,7 +428,7 @@ EAGLETRT_STATIC void prv_mainboard_fsm_state_wait_ok(void *data) {
     // Transition logic:
 
     // If there are faults go to FAULT or if ts-off is requested go to discharge
-    if (prv_mainboard_fsm_check_ts_abort()) {
+    if (prv_mainboard_fsm_check_ts_abort(MAINBOARD_FSM_STEP_WAIT_OK)) {
         return;
     }
 
@@ -458,7 +463,7 @@ EAGLETRT_STATIC void prv_mainboard_fsm_state_airn_check(void *data) {
     // Transition logic:
 
     // If there are faults go to FAULT or if ts-off is requested go to discharge
-    if (prv_mainboard_fsm_check_ts_abort()) {
+    if (prv_mainboard_fsm_check_ts_abort(MAINBOARD_FSM_STEP_AIRN_CHECK)) {
         return;
     }
     // Open the TS if the shutdown circuit is open
@@ -488,7 +493,7 @@ EAGLETRT_STATIC void prv_mainboard_fsm_state_precharge_check(void *data) {
     // Transition logic:
 
     // If there are faults go to FAULT or if ts-off is requested go to discharge
-    if (prv_mainboard_fsm_check_ts_abort()) {
+    if (prv_mainboard_fsm_check_ts_abort(MAINBOARD_FSM_STEP_PRECHARGE_CHECK)) {
         return;
     }
     // Open the TS if the shutdown circuit is open
@@ -518,7 +523,7 @@ EAGLETRT_STATIC void prv_mainboard_fsm_state_airp_check(void *data) {
     // Transition logic:
 
     // If there are faults go to FAULT or if ts-off is requested go to discharge
-    if (prv_mainboard_fsm_check_ts_abort()) {
+    if (prv_mainboard_fsm_check_ts_abort(MAINBOARD_FSM_STEP_AIRP_CHECK)) {
         return;
     }
     // Open the TS if the shutdown circuit is open
@@ -548,7 +553,7 @@ EAGLETRT_STATIC void prv_mainboard_fsm_state_ts_on(void *data) {
     // Transition logic:
 
     // If there are faults go to FAULT or if ts-off is requested go to discharge
-    if (prv_mainboard_fsm_check_ts_abort()) {
+    if (prv_mainboard_fsm_check_ts_abort(MAINBOARD_FSM_STEP_TS_ON)) {
         return;
     }
 

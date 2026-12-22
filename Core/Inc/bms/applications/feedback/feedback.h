@@ -56,20 +56,26 @@ enum FeedbackDigitalIndex {
 
 /*!
  * \brief Indices of the analog feedback (read from the ADC)
+ *
+ * \details The values are the voltage of the measured line, already converted
+ *          through the divider by the sensing (see sensing.h), not the voltage at the pin.
+ *          The nominal levels in the comments are line voltages; the high levels
+ *          were measured on the bench with the FSM in IDLE, a low level is ~0 V
+ *          unless stated otherwise. The thresholds are in mainboard-conf.h
  */
 enum FeedbackAnalogIndex {
-    FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC,      /*!< Mechanical status of the AIR- */
-    FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC,      /*!< Mechanical status of the AIR+ */
-    FEEDBACK_ANALOG_INDEX_IMD_OK,             /*!< Status of the IMD */
-    FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC, /*!< Plausible state after the RC circuit */
-    FEEDBACK_ANALOG_INDEX_TSAL_GREEN,         /*!< Status of the TSAL */
-    FEEDBACK_ANALOG_INDEX_PROBING_3V3,        /*!< Feedback on the 3V3 line (comes out of a divider so it should be around 1.6V) */
-    FEEDBACK_ANALOG_INDEX_SD_IMD_FB,          /*!< Shutdown IMD node feedback */
-    FEEDBACK_ANALOG_INDEX_SD_AMS_FB,          /*!< Shutdown AMS node feedback */
-    FEEDBACK_ANALOG_INDEX_SD_OUT,             /*!< Shutdown out */
-    FEEDBACK_ANALOG_INDEX_SD_IN,              /*!< Shutdown in */
-    FEEDBACK_ANALOG_INDEX_SD_END,             /*!< Shutdown end */
-    FEEDBACK_ANALOG_INDEX_V5_MCU,             /*!< Feedback on the 5V line */
+    FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC,      /*!< Mechanical status of the AIR-: ~5.0 V open, 0-2.5 V closed (rises with the TS on) */
+    FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC,      /*!< Mechanical status of the AIR+: ~5.0 V open, 0-2.5 V closed (rises with the TS on) */
+    FEEDBACK_ANALOG_INDEX_IMD_OK,             /*!< Status of the IMD: ~5.2 V ok */
+    FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC, /*!< Plausible state after the RC circuit: ~4.1 V plausible */
+    FEEDBACK_ANALOG_INDEX_TSAL_GREEN,         /*!< Status of the TSAL: ~4.7 V green */
+    FEEDBACK_ANALOG_INDEX_PROBING_3V3,        /*!< Feedback on the 3V3 line: ~3.3 V nominal, valid between 1.4 V and 3.8 V */
+    FEEDBACK_ANALOG_INDEX_SD_IMD_FB,          /*!< Shutdown IMD node feedback: ~4.2 V closed */
+    FEEDBACK_ANALOG_INDEX_SD_AMS_FB,          /*!< Shutdown AMS node feedback: ~18 V closed (follows the SD supply) */
+    FEEDBACK_ANALOG_INDEX_SD_OUT,             /*!< Shutdown out: ~18 V closed (follows the SD supply) */
+    FEEDBACK_ANALOG_INDEX_SD_IN,              /*!< Shutdown in: ~18 V closed (follows the SD supply) */
+    FEEDBACK_ANALOG_INDEX_SD_END,             /*!< Shutdown end, before the AIRs: ~18 V closed (follows the SD supply) */
+    FEEDBACK_ANALOG_INDEX_V5_MCU,             /*!< Feedback on the 5V line: ~5.0 V nominal (reads lower with the handcart) */
     FEEDBACK_ANALOG_INDEX_COUNT               /*!< Total number of analog feedback */
 };
 

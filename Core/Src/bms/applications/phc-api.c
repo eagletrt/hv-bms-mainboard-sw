@@ -328,7 +328,7 @@ EAGLETRT_STATIC enum PhcCheckResult prv_phc_check_precharge_complete(void) {
     const volt pack = internal_voltages_api_get_value(INTERNAL_VOLTAGES_INDEX_PACK);
 
     // Without a pack voltage any TS voltage would pass the ratio
-    if (pack <= 0.F || ts < (pack * PHC_PRECHARGE_THRESHOLD_RATIO)) {
+    if (pack <= 15.F || ts < (pack * PHC_PRECHARGE_THRESHOLD_RATIO)) {
         return PHC_CHECK_RESULT_FAILED;
     }
     return PHC_CHECK_RESULT_OK;

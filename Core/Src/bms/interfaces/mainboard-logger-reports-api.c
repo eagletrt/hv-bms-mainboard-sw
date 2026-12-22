@@ -685,7 +685,7 @@ EAGLETRT_STATIC bool prv_mainboard_logger_feedback_row(const size_t row, struct 
         return true;
     }
     if (index == 1U) {
-        int_mainboard_logger_line_append(line, "Analog  voltage at the MCU pin");
+        int_mainboard_logger_line_append(line, "Analog  line voltage (after the divider)");
         return true;
     }
     if (index - 2U < analog_rows) {

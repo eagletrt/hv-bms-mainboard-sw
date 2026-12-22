@@ -75,10 +75,16 @@
 #define SENSING_FEEDBACK_SD_CORRECTION_OFFSET_V (0.F)
 
 /*! \brief Divider of the AIRs mechanical feedback */
-#define SENSING_FEEDBACK_AIR_R_TOP_OHM (82000.F)
-#define SENSING_FEEDBACK_AIR_R_BOTTOM_OHM (100000.F)
+#define SENSING_FEEDBACK_AIR_R_TOP_OHM (27000.F)
+#define SENSING_FEEDBACK_AIR_R_BOTTOM_OHM (33000.F)
 #define SENSING_FEEDBACK_AIR_CORRECTION_MULTIPLIER (1.F)
 #define SENSING_FEEDBACK_AIR_CORRECTION_OFFSET_V (0.F)
+
+/*! \brief Divider of the AIRs mechanical feedback */
+#define SENSING_FEEDBACK_LINES_R_TOP_OHM (82000.F)
+#define SENSING_FEEDBACK_LINES_R_BOTTOM_OHM (100000.F)
+#define SENSING_FEEDBACK_LINES_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_LINES_CORRECTION_OFFSET_V (0.F)
 
 /*!
  * \brief Divider of the 5V MCU feedback
@@ -246,7 +252,7 @@ enum SensingExtAdcChannel {
  */
 enum SensingTarget : uint8_t {
     SENSING_TARGET_NONE = 0U,    /*!< The sample is not used */
-    SENSING_TARGET_FEEDBACK,     /*!< Analog feedback (pin voltage) */
+    SENSING_TARGET_FEEDBACK,     /*!< Analog feedback (line voltage after the divider) */
     SENSING_TARGET_COOLING_TEMP, /*!< Cooling temperature (NTC) */
 };
 
