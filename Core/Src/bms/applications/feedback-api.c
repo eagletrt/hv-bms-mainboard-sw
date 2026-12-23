@@ -8,28 +8,53 @@
 
 #include "feedback-api.h"
 
+#include <inttypes.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "eagletrt.h"
 #include "mainboard-conf.h"
+#include "mainboard-logger-api.h"
 #include "mainboard-status-api.h"
+#include "mainboard-watchdogs-api.h"
 #include "feedback.h"
 #include "mainboard-status.h"
+#include "watchdogs.h"
 
 EAGLETRT_STATIC struct FeedbackHandler feedback_handler;
 
-/*! \brief Standard profile, used by most of the analog feedback */
-EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_standard = {
-    .low = FEEDBACK_THRESHOLD_LOW_V,
-    .high = FEEDBACK_THRESHOLD_HIGH_V,
+/*! \brief Profile of the feedback on the shutdown circuit */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_sd = {
+    .low = FEEDBACK_THRESHOLD_LOW_SD_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_SD_V,
     .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
 };
 
-/*! \brief Profile of the AIRs and IMD feedback (raised low threshold) */
-EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_air_imd = {
-    .low = FEEDBACK_THRESHOLD_LOW_AIR_IMD_V,
-    .high = FEEDBACK_THRESHOLD_HIGH_V,
+/*! \brief Profile of the logic feedback read through the AIR divider */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_logic = {
+    .low = FEEDBACK_THRESHOLD_LOW_LOGIC_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_LOGIC_V,
+    .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
+};
+
+/*! \brief Profile of the 5V MCU feedback */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_v5 = {
+    .low = FEEDBACK_THRESHOLD_LOW_V5_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_V5_V,
+    .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
+};
+
+/*! \brief Profile of the AIRs mechanical feedback */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_air = {
+    .low = FEEDBACK_THRESHOLD_LOW_AIR_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_AIR_V,
+    .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
+};
+
+/*! \brief Profile of the IMD feedback */
+EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_imd = {
+    .low = FEEDBACK_THRESHOLD_LOW_IMD_V,
+    .high = FEEDBACK_THRESHOLD_HIGH_IMD_V,
     .mode = FEEDBACK_ANALOG_THRESHOLD_MODE_STEP
 };
 
@@ -47,18 +72,18 @@ EAGLETRT_STATIC const struct FeedbackAnalogThreshold feedback_thr_probing_3v3 = 
  *          feedback status always ERROR
  */
 EAGLETRT_STATIC const struct FeedbackAnalogThreshold *const feedback_analog_thresholds[FEEDBACK_ANALOG_INDEX_COUNT] = {
-    [FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC] = &feedback_thr_air_imd,
-    [FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC] = &feedback_thr_air_imd,
-    [FEEDBACK_ANALOG_INDEX_IMD_OK] = &feedback_thr_air_imd,
-    [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = &feedback_thr_standard,
+    [FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC] = &feedback_thr_air,
+    [FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC] = &feedback_thr_air,
+    [FEEDBACK_ANALOG_INDEX_IMD_OK] = &feedback_thr_imd,
+    [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = &feedback_thr_logic,
+    [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = &feedback_thr_logic,
     [FEEDBACK_ANALOG_INDEX_PROBING_3V3] = &feedback_thr_probing_3v3,
-    [FEEDBACK_ANALOG_INDEX_SD_IMD_FB] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_SD_AMS_FB] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_SD_OUT] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_SD_IN] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_SD_END] = &feedback_thr_standard,
-    [FEEDBACK_ANALOG_INDEX_V5_MCU] = &feedback_thr_standard
+    [FEEDBACK_ANALOG_INDEX_SD_IMD_FB] = &feedback_thr_logic,
+    [FEEDBACK_ANALOG_INDEX_SD_AMS_FB] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_SD_OUT] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_SD_IN] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_SD_END] = &feedback_thr_sd,
+    [FEEDBACK_ANALOG_INDEX_V5_MCU] = &feedback_thr_v5
 };
 
 /*! \brief Mainboard status condition of every digital feedback */
@@ -237,8 +262,49 @@ EAGLETRT_STATIC volt prv_feedback_analog_mean_filter(const volatile volt *buffer
     return sum / (volt)FEEDBACK_BUFFER_SIZE;
 }
 
-void feedback_api_init(void) {
+/*!
+ * \brief Called when an analog feedback stayed in error for FEEDBACK_MAX_ERROR_TIME_MS
+ *
+ * \details The watchdog is left timed out: the fault is never cleared, so it
+ *          is not started again and the error is logged once per feedback
+ *
+ * \param[in] context The index of the analog feedback, as an integer
+ */
+EAGLETRT_STATIC void prv_feedback_handle_error_timeout(void *context) {
+    const enum FeedbackAnalogIndex index = (enum FeedbackAnalogIndex)(uintptr_t)context;
+    MAINBOARD_LOGGER_ERROR("Feedback '%s' in error for %" PRIu32 " ms: %.2f V",
+                           mainboard_status_api_get_condition_name(feedback_analog_conditions[index]),
+                           (uint32_t)FEEDBACK_MAX_ERROR_TIME_MS,
+                           (double)feedback_handler.analog[index].filtered);
+    mainboard_status_api_set_fault(MAINBOARD_STATUS_FAULT_FEEDBACK_ERROR);
+}
+
+enum FeedbackReturnCode feedback_api_init(void) {
+    // Zeroing the handler would corrupt the watchdog pool, which may still hold running watchdogs
+    if (feedback_handler.initialized) {
+        return FEEDBACK_RC_ERROR;
+    }
+
+    // An inverted profile has no error band and misreads part of its range, so it is refused
+    for (size_t i = 0; i < FEEDBACK_ANALOG_INDEX_COUNT; i++) {
+        const struct FeedbackAnalogThreshold *const thr = feedback_analog_thresholds[i];
+        if (thr == NULL || thr->low >= thr->high) {
+            MAINBOARD_LOGGER_ERROR("Feedback '%s': missing or inverted thresholds",
+                                   mainboard_status_api_get_condition_name(feedback_analog_conditions[i]));
+            return FEEDBACK_RC_ERROR;
+        }
+    }
+
     memset(&feedback_handler, 0, sizeof(feedback_handler));
+
+    for (size_t i = 0; i < FEEDBACK_ANALOG_INDEX_COUNT; i++) {
+        if (mainboard_watchdogs_api_init_watchdog(&feedback_handler.error_watchdogs[i], FEEDBACK_MAX_ERROR_TIME_MS, prv_feedback_handle_error_timeout, (void *)(uintptr_t)i) != WATCHDOG_RC_OK) {
+            return FEEDBACK_RC_ERROR;
+        }
+    }
+
+    feedback_handler.initialized = true;
+    return FEEDBACK_RC_OK;
 }
 
 enum FeedbackReturnCode feedback_api_set_digital_value(enum FeedbackDigitalIndex index, bool value) {
@@ -309,11 +375,22 @@ volt feedback_api_get_analog_value(enum FeedbackAnalogIndex index) {
     return feedback_handler.analog[index].filtered;
 }
 
+enum FeedbackAnalogStatus feedback_api_get_analog_status(enum FeedbackAnalogIndex index) {
+    if (index >= FEEDBACK_ANALOG_INDEX_COUNT || !feedback_handler.analog[index].ready) {
+        return FEEDBACK_ANALOG_STATUS_COUNT;
+    }
+    return feedback_handler.analog[index].status;
+}
+
 bool feedback_api_is_ready(void) {
     return feedback_handler.is_ready;
 }
 
 enum FeedbackReturnCode feedback_api_routine(void) {
+    // The watchdogs are not initialized yet: touching them would latch the watchdogs fault
+    if (!feedback_handler.initialized) {
+        return FEEDBACK_RC_ERROR;
+    }
 
     bool module_ready = true;
 
@@ -344,8 +421,14 @@ enum FeedbackReturnCode feedback_api_routine(void) {
 
         bool condition_met = (feedback->status == FEEDBACK_ANALOG_STATUS_HIGH);
 
+        /*
+         * The watchdog runs only while the feedback is in error, so it times out only if the error lasts.
+         */
+        struct Watchdog *const watchdog = &feedback_handler.error_watchdogs[i];
         if (feedback->status == FEEDBACK_ANALOG_STATUS_ERROR) {
-            mainboard_status_api_set_fault(MAINBOARD_STATUS_FAULT_FEEDBACK_ERROR);
+            EAGLETRT_API_UNUSED(mainboard_watchdogs_api_start(watchdog));
+        } else {
+            EAGLETRT_API_UNUSED(mainboard_watchdogs_api_stop(watchdog));
         }
 
         if (feedback_analog_inverted[i]) {
@@ -355,6 +438,9 @@ enum FeedbackReturnCode feedback_api_routine(void) {
         mainboard_status_api_set_condition(feedback_analog_conditions[i], condition_met);
     }
 
+    if (module_ready && !feedback_handler.is_ready) {
+        MAINBOARD_LOGGER_INFO("Feedback ready");
+    }
     feedback_handler.is_ready = module_ready;
 
     return FEEDBACK_RC_OK;

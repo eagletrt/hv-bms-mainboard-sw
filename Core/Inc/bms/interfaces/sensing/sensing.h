@@ -32,35 +32,79 @@
 #define SENSING_ADC_RESOLUTION (12U)
 
 /*!
- * \brief Gain (Vout / Vin) of a resistive voltage divider
- *
- * \param r_top    Resistor between the input and the output node
- * \param r_bottom Resistor between the output node and ground
- */
-#define SENSING_DIVIDER_GAIN(r_top, r_bottom) ((r_bottom) / ((r_top) + (r_bottom)))
-
-/*!
- * \brief HV dividers in front of the external ADC
+ * \brief Gain (Vout / Vin) of the HV dividers in front of the external ADC
  *        (schematic: Analog sensing -> HV Voltage sensing)
+ *
+ * \details Same as INTERNAL_VOLTAGE_DIVIDER_RATIO of the old firmware, for both
+ *          channels: the calibration below was fitted on top of this value, so
+ *          it must not be changed without fitting the calibration again.
+ *          The nominal gains from the resistors (TS: R58 10 MOhm, R62 30 kOhm,
+ *          0.002991; pack: R63 10 MOhm, R64 29.4 kOhm, 0.002931) read 2.6% and
+ *          0.6% lower than the calibrated values
  */
-#define SENSING_TS_DIVIDER_R_TOP_OHM (10.0e6F)    /*!< R58, 10 MOhm 1% */
-#define SENSING_TS_DIVIDER_R_BOTTOM_OHM (30.0e3F) /*!< R62, 30 kOhm 1% */
-#define SENSING_TS_DIVIDER_GAIN \
-    SENSING_DIVIDER_GAIN(SENSING_TS_DIVIDER_R_TOP_OHM, SENSING_TS_DIVIDER_R_BOTTOM_OHM)
-
-#define SENSING_PACK_DIVIDER_R_TOP_OHM (10.0e6F)    /*!< R63, 10 MOhm 0.5% */
-#define SENSING_PACK_DIVIDER_R_BOTTOM_OHM (29.4e3F) /*!< R64, 29.4 kOhm 0.1% */
-#define SENSING_PACK_DIVIDER_GAIN \
-    SENSING_DIVIDER_GAIN(SENSING_PACK_DIVIDER_R_TOP_OHM, SENSING_PACK_DIVIDER_R_BOTTOM_OHM)
+#define SENSING_HV_DIVIDER_GAIN (0.002914F)
+#define SENSING_TS_DIVIDER_GAIN (SENSING_HV_DIVIDER_GAIN)
+#define SENSING_PACK_DIVIDER_GAIN (SENSING_HV_DIVIDER_GAIN)
 
 /*!
- * \brief Empirical correction applied on top of the nominal divider gain
+ * \brief Empirical correction applied on top of the divider gain
  *
  * \details volt = max(0, adc / GAIN * MULTIPLIER - OFFSET)
- *          Fitted against <reference meter> on <board / date> TODO
+ *          Same as INTERNAL_VOLTAGE_CORRECTION_MULTIPLIER and
+ *          INTERNAL_VOLTAGE_CORRECTION_OFFSET of the old firmware
  */
 #define SENSING_HV_CALIBRATION_MULTIPLIER (1.0273F)
 #define SENSING_HV_CALIBRATION_OFFSET_V (2.19F)
+
+/*
+ * Resistors in Ohm of the dividers in front of the analog feedback:
+ * TOP between the line and the pin, BOTTOM between the pin and ground.
+ * Each divider has an empirical correction (MULTIPLIER, OFFSET) applied on top:
+ * line = max(0, pin * (TOP + BOTTOM) / BOTTOM * MULTIPLIER - OFFSET), the feedback
+ * module receives (and its thresholds are written in) the line voltage.
+ * With MULTIPLIER 1 and OFFSET 0 the nominal divider is used.
+ * Line at 3.3 V on the pin: SD 26.47 V, AIR 6.01 V, 5V 6.01 V, 3V3 probing 6.6 V.
+ * The feedback thresholds in mainboard-conf.h are scaled with these ratios,
+ * update them together
+ */
+
+/*! \brief Divider of the shutdown feedback */
+#define SENSING_FEEDBACK_SD_R_TOP_OHM (330000.F)
+#define SENSING_FEEDBACK_SD_R_BOTTOM_OHM (47000.F)
+#define SENSING_FEEDBACK_SD_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_SD_CORRECTION_OFFSET_V (0.F)
+
+/*! \brief Divider of the AIRs mechanical feedback */
+#define SENSING_FEEDBACK_AIR_R_TOP_OHM (27000.F)
+#define SENSING_FEEDBACK_AIR_R_BOTTOM_OHM (33000.F)
+#define SENSING_FEEDBACK_AIR_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_AIR_CORRECTION_OFFSET_V (0.F)
+
+/*! \brief Divider of the AIRs mechanical feedback */
+#define SENSING_FEEDBACK_LINES_R_TOP_OHM (82000.F)
+#define SENSING_FEEDBACK_LINES_R_BOTTOM_OHM (100000.F)
+#define SENSING_FEEDBACK_LINES_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_LINES_CORRECTION_OFFSET_V (0.F)
+
+/*!
+ * \brief Divider of the 5V MCU feedback
+ *
+ * \warning Valid only without the handcart: when the handcart is connected the
+ *          divider changes and the pin reads lower, so the line value is underestimated
+ */
+#define SENSING_FEEDBACK_V5_R_TOP_OHM (82000.F)
+#define SENSING_FEEDBACK_V5_R_BOTTOM_OHM (100000.F)
+#define SENSING_FEEDBACK_V5_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_V5_CORRECTION_OFFSET_V (0.F)
+
+/*!
+ * \brief Divider of the 3V3 probing feedback
+ */
+#define SENSING_FEEDBACK_PROBING_3V3_R_TOP_OHM (100000.F)
+#define SENSING_FEEDBACK_PROBING_3V3_R_BOTTOM_OHM (100000.F)
+#define SENSING_FEEDBACK_PROBING_3V3_CORRECTION_MULTIPLIER (1.F)
+#define SENSING_FEEDBACK_PROBING_3V3_CORRECTION_OFFSET_V (0.F)
+
 /*!
  * \brief Range of validity in V of the cooling NTC polynomial
  *
@@ -208,7 +252,7 @@ enum SensingExtAdcChannel {
  */
 enum SensingTarget : uint8_t {
     SENSING_TARGET_NONE = 0U,    /*!< The sample is not used */
-    SENSING_TARGET_FEEDBACK,     /*!< Analog feedback (pin voltage) */
+    SENSING_TARGET_FEEDBACK,     /*!< Analog feedback (line voltage after the divider) */
     SENSING_TARGET_COOLING_TEMP, /*!< Cooling temperature (NTC) */
 };
 
@@ -279,6 +323,16 @@ struct SensingAdcRoute {
 };
 
 /*!
+ * \brief Resistive divider in front of an MCU ADC pin
+ */
+struct SensingDivider {
+    ohm r_top;                   /*!< Resistor between the line and the pin */
+    ohm r_bottom;                /*!< Resistor between the pin and ground */
+    float correction_multiplier; /*!< Empirical gain applied on top of the nominal ratio */
+    volt correction_offset;      /*!< Empirical offset in V subtracted after the multiplier */
+};
+
+/*!
  * \brief Internal handler of the sensing module
  *
  * \warning This structure should never be used outside of this module
@@ -297,7 +351,12 @@ struct SensingHandler {
     struct Watchdog external_adc_watchdog;                     /*!< Petted at every successful read of the external ADC */
     struct Watchdog imd_capture_watchdog;                      /*!< Started by the first valid IMD capture, then petted by the routine at every capture */
     volatile bool imd_captured;                                /*!< Set by the IMD capture interrupt, consumed by the routine */
+    volatile bool imd_synchronized;                            /*!< Set by the first IMD capture, which is discarded since it does not span a full period */
     bool watchdogs_started;                                    /*!< True once the routine has started the watchdogs */
+
+    bool adc_start_failed[SENSING_ADC_COUNT]; /*!< True while the conversions of an MCU ADC fail to start, used by the logs */
+    bool external_adc_failed;                 /*!< True while the external ADC fails to be read, used by the logs */
+    enum Ir1553204Status imd_status;          /*!< Last IMD status seen by the routine, used by the logs */
 
     bool is_initialized; /*!< True once the module has been initialized */
 };

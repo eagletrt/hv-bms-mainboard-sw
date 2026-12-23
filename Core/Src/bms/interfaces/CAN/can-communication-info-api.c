@@ -14,6 +14,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <inttypes.h>
 #include <stdint.h>
 
 #include "bal-control-api.h"
@@ -23,6 +24,7 @@
 #include "eagletrt-api.h"
 #include "eagletrt.h"
 #include "mainboard-conf.h"
+#include "mainboard-logger-api.h"
 #include "mainboard-status-api.h"
 #include "mainboard-watchdogs-api.h"
 #include "request-control-api.h"
@@ -32,91 +34,117 @@
  * \brief Information about the messages received on the BMS network
  */
 EAGLETRT_STATIC const struct CanCommunicationInfoMessage bms_messages[] = {
+#if IVT_CURRENT_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_IVTMESSAGERESULTI,                  CAN_IVT_CYCLE_TIME_MS,                                 CAN_MAX_IVT_DROPPED,           MAINBOARD_STATUS_FAULT_STALE_CURRENT           },
+#endif  // IVT_CURRENT_ENABLE_WATCHDOGS
 
+#if CELLBOARD_VOLTAGES_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1VOLTAGE,              can_bms_cycle_time_tsaccellboard1voltage,              CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2VOLTAGE,              can_bms_cycle_time_tsaccellboard2voltage,              CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3VOLTAGE,              can_bms_cycle_time_tsaccellboard3voltage,              CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4VOLTAGE,              can_bms_cycle_time_tsaccellboard4voltage,              CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5VOLTAGE,              can_bms_cycle_time_tsaccellboard5voltage,              CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6VOLTAGE,              can_bms_cycle_time_tsaccellboard6voltage,              CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
+#endif  // CELLBOARD_VOLTAGES_ENABLE_WATCHDOGS
 
+#if CELLBOARD_VOLTAGES_INFO_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1VOLTAGEINFO,          can_bms_cycle_time_tsaccellboard1voltageinfo,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2VOLTAGEINFO,          can_bms_cycle_time_tsaccellboard2voltageinfo,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3VOLTAGEINFO,          can_bms_cycle_time_tsaccellboard3voltageinfo,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4VOLTAGEINFO,          can_bms_cycle_time_tsaccellboard4voltageinfo,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5VOLTAGEINFO,          can_bms_cycle_time_tsaccellboard5voltageinfo,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6VOLTAGEINFO,          can_bms_cycle_time_tsaccellboard6voltageinfo,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_VOLTAGES     },
+#endif  // CELLBOARD_VOLTAGES_INFO_ENABLE_WATCHDOGS
 
+#if CELLBOARD_TEMPERATURES_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1TEMPERATURE,          can_bms_cycle_time_tsaccellboard1temperature,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2TEMPERATURE,          can_bms_cycle_time_tsaccellboard2temperature,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3TEMPERATURE,          can_bms_cycle_time_tsaccellboard3temperature,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4TEMPERATURE,          can_bms_cycle_time_tsaccellboard4temperature,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5TEMPERATURE,          can_bms_cycle_time_tsaccellboard5temperature,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6TEMPERATURE,          can_bms_cycle_time_tsaccellboard6temperature,          CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
+#endif  // CELLBOARD_TEMPERATURES_ENABLE_WATCHDOGS
 
+#if CELLBOARD_TEMPERATURES_INFO_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1TEMPERATUREINFO,      can_bms_cycle_time_tsaccellboard1temperatureinfo,      CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2TEMPERATUREINFO,      can_bms_cycle_time_tsaccellboard2temperatureinfo,      CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3TEMPERATUREINFO,      can_bms_cycle_time_tsaccellboard3temperatureinfo,      CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4TEMPERATUREINFO,      can_bms_cycle_time_tsaccellboard4temperatureinfo,      CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5TEMPERATUREINFO,      can_bms_cycle_time_tsaccellboard5temperatureinfo,      CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6TEMPERATUREINFO,      can_bms_cycle_time_tsaccellboard6temperatureinfo,      CAN_MAX_CELLBOARD_DROPPED_SCS, MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
+#endif  // CELLBOARD_TEMPERATURES_INFO_ENABLE_WATCHDOGS
 
+#if CELLBOARD_DISCHARGE_TEMPERATURES_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1BALANCINGTEMPERATURE, can_bms_cycle_time_tsaccellboard1balancingtemperature, CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2BALANCINGTEMPERATURE, can_bms_cycle_time_tsaccellboard2balancingtemperature, CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3BALANCINGTEMPERATURE, can_bms_cycle_time_tsaccellboard3balancingtemperature, CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4BALANCINGTEMPERATURE, can_bms_cycle_time_tsaccellboard4balancingtemperature, CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5BALANCINGTEMPERATURE, can_bms_cycle_time_tsaccellboard5balancingtemperature, CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6BALANCINGTEMPERATURE, can_bms_cycle_time_tsaccellboard6balancingtemperature, CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELL_TEMPERATURES },
+#endif  // CELLBOARD_DISCHARGE_TEMPERATURES_ENABLE_WATCHDOGS
 
+#if CELLBOARD_BALANCING_STATUS_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1BALANCING,            can_bms_cycle_time_tsaccellboard1balancing,            CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2BALANCING,            can_bms_cycle_time_tsaccellboard2balancing,            CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3BALANCING,            can_bms_cycle_time_tsaccellboard3balancing,            CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4BALANCING,            can_bms_cycle_time_tsaccellboard4balancing,            CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5BALANCING,            can_bms_cycle_time_tsaccellboard5balancing,            CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6BALANCING,            can_bms_cycle_time_tsaccellboard6balancing,            CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
+#endif  // CELLBOARD_BALANCING_STATUS_ENABLE_WATCHDOGS
 
+#if CELLBOARD_FSM_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1FSM,                  can_bms_cycle_time_tsaccellboard1fsm,                  CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2FSM,                  can_bms_cycle_time_tsaccellboard2fsm,                  CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3FSM,                  can_bms_cycle_time_tsaccellboard3fsm,                  CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4FSM,                  can_bms_cycle_time_tsaccellboard4fsm,                  CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5FSM,                  can_bms_cycle_time_tsaccellboard5fsm,                  CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6FSM,                  can_bms_cycle_time_tsaccellboard6fsm,                  CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
+#endif  // CELLBOARD_FSM_ENABLE_WATCHDOGS
 
+#if CELLBOARD_ERRORS_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1ERROR,                can_bms_cycle_time_tsaccellboard1error,                CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2ERROR,                can_bms_cycle_time_tsaccellboard2error,                CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3ERROR,                can_bms_cycle_time_tsaccellboard3error,                CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4ERROR,                can_bms_cycle_time_tsaccellboard4error,                CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5ERROR,                can_bms_cycle_time_tsaccellboard5error,                CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6ERROR,                can_bms_cycle_time_tsaccellboard6error,                CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
+#endif  // CELLBOARD_ERRORS_ENABLE_WATCHDOGS
 
+#if CELLBOARD_VERSION_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1VERSION,              can_bms_cycle_time_tsaccellboard1version,              CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2VERSION,              can_bms_cycle_time_tsaccellboard2version,              CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3VERSION,              can_bms_cycle_time_tsaccellboard3version,              CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4VERSION,              can_bms_cycle_time_tsaccellboard4version,              CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5VERSION,              can_bms_cycle_time_tsaccellboard5version,              CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6VERSION,              can_bms_cycle_time_tsaccellboard6version,              CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
+#endif  // CELLBOARD_VERSION_ENABLE_WATCHDOGS
 
+#if CELLBOARD_VERSION_INFO_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1VERSIONINFO,          can_bms_cycle_time_tsaccellboard1versioninfo,          CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2VERSIONINFO,          can_bms_cycle_time_tsaccellboard2versioninfo,          CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3VERSIONINFO,          can_bms_cycle_time_tsaccellboard3versioninfo,          CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4VERSIONINFO,          can_bms_cycle_time_tsaccellboard4versioninfo,          CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5VERSIONINFO,          can_bms_cycle_time_tsaccellboard5versioninfo,          CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6VERSIONINFO,          can_bms_cycle_time_tsaccellboard6versioninfo,          CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
+#endif  // CELLBOARD_VERSION_INFO_ENABLE_WATCHDOGS
 
+#if CELLBOARD_LIBCAN_VERSION_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1LIBCANVERSION,        can_bms_cycle_time_tsaccellboard1libcanversion,        CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2LIBCANVERSION,        can_bms_cycle_time_tsaccellboard2libcanversion,        CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3LIBCANVERSION,        can_bms_cycle_time_tsaccellboard3libcanversion,        CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4LIBCANVERSION,        can_bms_cycle_time_tsaccellboard4libcanversion,        CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5LIBCANVERSION,        can_bms_cycle_time_tsaccellboard5libcanversion,        CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6LIBCANVERSION,        can_bms_cycle_time_tsaccellboard6libcanversion,        CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
+#endif  // CELLBOARD_LIBCAN_VERSION_ENABLE_WATCHDOGS
 
+#if CELLBOARD_LIBCAN_VERSION_INFO_ENABLE_WATCHDOGS
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD1LIBCANVERSIONINFO,    can_bms_cycle_time_tsaccellboard1libcanversioninfo,    CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD2LIBCANVERSIONINFO,    can_bms_cycle_time_tsaccellboard2libcanversioninfo,    CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD3LIBCANVERSIONINFO,    can_bms_cycle_time_tsaccellboard3libcanversioninfo,    CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD4LIBCANVERSIONINFO,    can_bms_cycle_time_tsaccellboard4libcanversioninfo,    CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD5LIBCANVERSIONINFO,    can_bms_cycle_time_tsaccellboard5libcanversioninfo,    CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
     { CAN_BMS_MESSAGE_FRAME_ID_TSACCELLBOARD6LIBCANVERSIONINFO,    can_bms_cycle_time_tsaccellboard6libcanversioninfo,    CAN_MAX_CELLBOARD_DROPPED,     MAINBOARD_STATUS_FAULT_STALE_CELLBOARD_STATUS  },
+#endif  // CELLBOARD_LIBCAN_VERSION_INFO_ENABLE_WATCHDOGS
 };
 
 /*!
@@ -126,8 +154,13 @@ EAGLETRT_STATIC const struct CanCommunicationInfoMessage bms_messages[] = {
  *          No fault is set on this network, the requests are cleared instead
  */
 EAGLETRT_STATIC const struct CanCommunicationInfoMessage primary_messages[] = {
+#if PRIMARY_BMS_SET_ENABLE_WATCHDOGS
     { CAN_PRIMARY_MESSAGE_FRAME_ID_BMSSET,                    can_primary_cycle_time_bmsset,                    CAN_MAX_PRIMARY_DROPPED_SCS, MAINBOARD_STATUS_FAULT_COUNT },
+#endif  // PRIMARY_BMS_SET_ENABLE_WATCHDOGS
+
+#if PRIMARY_BALANCING_SET_ENABLE_WATCHDOGS
     { CAN_PRIMARY_MESSAGE_FRAME_ID_RASPBERRYTSACBALANCINGSET, can_primary_cycle_time_raspberrytsacbalancingset, CAN_MAX_PRIMARY_DROPPED,     MAINBOARD_STATUS_FAULT_COUNT },
+#endif  // PRIMARY_BALANCING_SET_ENABLE_WATCHDOGS
 };
 
 /*! \brief Number of messages received on the BMS network */
@@ -192,6 +225,10 @@ struct CanCommunicationInfoHandler {
  * \param[in] message The message that dropped out
  */
 EAGLETRT_STATIC void prv_handle_bms_message_fatal(const struct CanCommunicationInfoMessage *message) {
+    // Many messages carry the same data (e.g. a cellboard unplugged): only the one that sets the fault is logged
+    if (!mainboard_status_api_is_fault_set(message->fault)) {
+        MAINBOARD_LOGGER_ERROR("CAN BMS: 0x%03" PRIX32 " dropped %u times in a row", (uint32_t)message->id, (unsigned)message->max_dropped);
+    }
     EAGLETRT_API_UNUSED(mainboard_status_api_set_fault(message->fault));
 }
 
@@ -209,23 +246,30 @@ EAGLETRT_STATIC void prv_handle_bms_message_fatal(const struct CanCommunicationI
  */
 EAGLETRT_STATIC void prv_handle_primary_message_fatal(const struct CanCommunicationInfoMessage *message) {
     struct RequestControlRequest request = { 0 };
+    const char *effect = NULL;
 
     switch (message->id) {
         case CAN_PRIMARY_MESSAGE_FRAME_ID_BMSSET:
             request.request_type = REQUEST_CONTROL_REQUEST_TS;
             request.request_data.ts_request_state = REQUEST_CONTROL_TS_REQUEST_STATE_OFF;
+            effect = "ECU BmsSet timed out -> TS off request";
             break;
 
         case CAN_PRIMARY_MESSAGE_FRAME_ID_RASPBERRYTSACBALANCINGSET:
             request.request_type = REQUEST_CONTROL_REQUEST_BALANCING;
             request.request_data.balancing_request_data.start = false;
             request.request_data.balancing_request_data.parameters.threshold = bal_control_api_get_threshold();
+            effect = "balancing set timed out -> balancing stopped";
             break;
 
         default:
             return;
     }
 
+    MAINBOARD_LOGGER_WARNING("%s (0x%03" PRIX32 " dropped %u times in a row)",
+                             effect,
+                             (uint32_t)message->id,
+                             (unsigned)message->max_dropped);
     EAGLETRT_API_UNUSED(request_control_api_handle_request(request));
 }
 
@@ -345,7 +389,7 @@ EAGLETRT_STATIC enum CanCommunicationInfoReturnCode prv_find_state(const enum Ca
 }
 
 /*!
- * \brief Initialize the cycle and leeway watchdogs of a message and start the cycle watchdog
+ * \brief Initialize the cycle and leeway watchdogs of a message, they are started by its first reception
  *
  * \details The wiggle room must be smaller than the cycle time, otherwise the
  *          leeway window of a slot would overlap the next slot
@@ -353,7 +397,7 @@ EAGLETRT_STATIC enum CanCommunicationInfoReturnCode prv_find_state(const enum Ca
  * \param[in,out] state The state of the message, passed as the context of the callbacks
  * \param[in] cycle_time The cycle time of the message in ms
  *
- * \retval CAN_COMMUNICATION_INFO_RC_ERROR if the cycle time is not greater than the wiggle room or a watchdog fails to initialize or start
+ * \retval CAN_COMMUNICATION_INFO_RC_ERROR if the cycle time is not greater than the wiggle room or a watchdog fails to initialize
  * \retval CAN_COMMUNICATION_INFO_RC_OK otherwise
  */
 EAGLETRT_STATIC enum CanCommunicationInfoReturnCode prv_init_message_watchdogs(struct CanCommunicationInfoMessageState *const state,
@@ -370,9 +414,8 @@ EAGLETRT_STATIC enum CanCommunicationInfoReturnCode prv_init_message_watchdogs(s
         return CAN_COMMUNICATION_INFO_RC_ERROR;
     }
 
-    if (mainboard_watchdogs_api_start(&state->cycle_watchdog) != WATCHDOG_RC_OK) {
-        return CAN_COMMUNICATION_INFO_RC_ERROR;
-    }
+    // The cycle watchdog is started by the first reception of the message, so the boot of
+    // the sender is not timed. Data that never arrives is caught by the PHC startup deadline
 
     return CAN_COMMUNICATION_INFO_RC_OK;
 }
@@ -418,6 +461,12 @@ enum CanCommunicationInfoReturnCode can_communication_info_handle_message(enum C
 
     EAGLETRT_API_UNUSED(mainboard_watchdogs_api_stop(&state->leeway_watchdog));
     EAGLETRT_API_UNUSED(mainboard_watchdogs_api_restart(&state->cycle_watchdog));
+
+    // Debug level: a whole cellboard coming back logs all of its messages
+    const struct CanCommunicationInfoMessage *const message = &info_networks[network].messages[state->index];
+    if (state->consecutive_drops >= message->max_dropped) {
+        MAINBOARD_LOGGER_DEBUG("CAN: 0x%03" PRIX32 " back after %u drops", (uint32_t)message_id, (unsigned)state->consecutive_drops);
+    }
     state->consecutive_drops = 0U;
     return CAN_COMMUNICATION_INFO_RC_OK;
 }

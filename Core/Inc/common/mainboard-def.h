@@ -212,6 +212,9 @@ typedef uint16_t raw_volt;
 typedef float volt;
 typedef float millivolt;
 
+/*! \brief Actual resistance */
+typedef float ohm;
+
 /*!
  * \brief Raw current value
  * \details This type depends on the mechanism of acquisition of the current

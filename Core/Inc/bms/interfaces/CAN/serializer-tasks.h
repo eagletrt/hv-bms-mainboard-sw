@@ -55,6 +55,12 @@ enum SerializerTasksID : uint8_t {
     SERIALIZER_TASKS_SEND_CELLBOARD4_VOLTAGE,             /*!< Send the cellboard 4 voltages message */
     SERIALIZER_TASKS_SEND_CELLBOARD5_VOLTAGE,             /*!< Send the cellboard 5 voltages message */
     SERIALIZER_TASKS_SEND_CELLBOARD6_VOLTAGE,             /*!< Send the cellboard 6 voltages message */
+    SERIALIZER_TASKS_SEND_CELLBOARD1_VOLTAGE_INFO,        /*!< Send the cellboard 1 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD2_VOLTAGE_INFO,        /*!< Send the cellboard 2 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD3_VOLTAGE_INFO,        /*!< Send the cellboard 3 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD4_VOLTAGE_INFO,        /*!< Send the cellboard 4 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD5_VOLTAGE_INFO,        /*!< Send the cellboard 5 voltages info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD6_VOLTAGE_INFO,        /*!< Send the cellboard 6 voltages info message */
     SERIALIZER_TASKS_SEND_TEMPERATURE_INFO,               /*!< Send the internal temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD1_TEMPERATURE,         /*!< Send the cellboard 1 temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD2_TEMPERATURE,         /*!< Send the cellboard 2 temperatures message */
@@ -62,6 +68,12 @@ enum SerializerTasksID : uint8_t {
     SERIALIZER_TASKS_SEND_CELLBOARD4_TEMPERATURE,         /*!< Send the cellboard 4 temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD5_TEMPERATURE,         /*!< Send the cellboard 5 temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD6_TEMPERATURE,         /*!< Send the cellboard 6 temperatures message */
+    SERIALIZER_TASKS_SEND_CELLBOARD1_TEMPERATURE_INFO,    /*!< Send the cellboard 1 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD2_TEMPERATURE_INFO,    /*!< Send the cellboard 2 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD3_TEMPERATURE_INFO,    /*!< Send the cellboard 3 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD4_TEMPERATURE_INFO,    /*!< Send the cellboard 4 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD5_TEMPERATURE_INFO,    /*!< Send the cellboard 5 temperatures info message */
+    SERIALIZER_TASKS_SEND_CELLBOARD6_TEMPERATURE_INFO,    /*!< Send the cellboard 6 temperatures info message */
     SERIALIZER_TASKS_SEND_COOLING_TEMPERATURE1,           /*!< Send the first cooling temperatures message */
     SERIALIZER_TASKS_SEND_COOLING_TEMPERATURE2,           /*!< Send the second cooling temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD1_BALANCING,           /*!< Send the cellboard 1 balancing status message */
@@ -70,20 +82,25 @@ enum SerializerTasksID : uint8_t {
     SERIALIZER_TASKS_SEND_CELLBOARD4_BALANCING,           /*!< Send the cellboard 4 balancing status message */
     SERIALIZER_TASKS_SEND_CELLBOARD5_BALANCING,           /*!< Send the cellboard 5 balancing status message */
     SERIALIZER_TASKS_SEND_CELLBOARD6_BALANCING,           /*!< Send the cellboard 6 balancing status message */
+    SERIALIZER_TASKS_SEND_BALANCING_INFO,                 /*!< Send the balancing info message */
     SERIALIZER_TASKS_SEND_CELLBOARD1_BAL_TEMPERATURE,     /*!< Send the cellboard 1 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD2_BAL_TEMPERATURE,     /*!< Send the cellboard 2 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD3_BAL_TEMPERATURE,     /*!< Send the cellboard 3 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD4_BAL_TEMPERATURE,     /*!< Send the cellboard 4 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD5_BAL_TEMPERATURE,     /*!< Send the cellboard 5 discharge resistor temperatures message */
     SERIALIZER_TASKS_SEND_CELLBOARD6_BAL_TEMPERATURE,     /*!< Send the cellboard 6 discharge resistor temperatures message */
+    SERIALIZER_TASKS_SEND_DISCHARGE_TEMPERATURE_INFO,     /*!< Send the pack discharge resistor temperatures info message */
     SERIALIZER_TASKS_SEND_IMD_STATUS,                     /*!< Send the IMD status message */
     SERIALIZER_TASKS_SEND_FEEDBACK,                       /*!< Send the feedback message */
     SERIALIZER_TASKS_SEND_SHUTDOWN,                       /*!< Send the shutdown message */
     SERIALIZER_TASKS_SEND_FEEDBACK_SHUTDOWN,              /*!< Send the feedback shutdown message */
-    SERIALIZER_TASKS_SEND_ERRORS,                         /*!< Send the mainboard errors message */
-    SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_A,             /*!< Send the cellboard errors message A */
-    SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_B,             /*!< Send the cellboard errors message B */
-    SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_C,             /*!< Send the cellboard errors message C */
+    SERIALIZER_TASKS_SEND_STATUS_FLAGS,                   /*!< Send the mainboard status flags message */
+    SERIALIZER_TASKS_SEND_CELLBOARD1_ERRORS,              /*!< Send the cellboard 1 errors message */
+    SERIALIZER_TASKS_SEND_CELLBOARD2_ERRORS,              /*!< Send the cellboard 2 errors message */
+    SERIALIZER_TASKS_SEND_CELLBOARD3_ERRORS,              /*!< Send the cellboard 3 errors message */
+    SERIALIZER_TASKS_SEND_CELLBOARD4_ERRORS,              /*!< Send the cellboard 4 errors message */
+    SERIALIZER_TASKS_SEND_CELLBOARD5_ERRORS,              /*!< Send the cellboard 5 errors message */
+    SERIALIZER_TASKS_SEND_CELLBOARD6_ERRORS,              /*!< Send the cellboard 6 errors message */
     SERIALIZER_TASKS_SEND_CELLBOARD_SET_BALANCING_STATUS, /*!< Send the cellboard set balancing status message */
     SERIALIZER_TASKS_COUNT                                /*!< Number of tasks */
 
@@ -120,10 +137,10 @@ enum SerializerTasksReturnCode {
 typedef enum SerializerReturnCode (*serializer_task_function)(struct SerializerMessage *message);
 
 /*!
- * \brief Function pointer type for serializer tasks that require a cellboard ID or an index
+ * \brief Function pointer type for serializer tasks that require a cellboard ID
  *
  * \details This is a function pointer type that can be used to point to any function that takes a \ref CellboardId
- * (compatible with uint8_t since its underlying type is fixed) or a uint8_t index and a \ref SerializerMessage pointer
+ * (compatible with uint8_t since its underlying type is fixed) and a \ref SerializerMessage pointer
  * as arguments and returns a \ref SerializerReturnCode.
  */
 typedef enum SerializerReturnCode (*serializer_task_cellboard_function)(uint8_t arg, struct SerializerMessage *message);
@@ -161,7 +178,7 @@ union SerializerTaskFunction {
 struct SerializerTask {
     enum SerializerTasksPriority priority; /*!< The task priority */
     enum SerializerTaskKind kind;          /*!< The task kind, selects the callback and the network */
-    uint8_t arg;                           /*!< The cellboard ID or message index passed to the callback, used only by \ref SERIALIZER_TASK_KIND_CELLBOARD tasks */
+    uint8_t arg;                           /*!< The cellboard ID passed to the callback, used only by \ref SERIALIZER_TASK_KIND_CELLBOARD tasks */
     uint32_t period_ms;                    /*!< The task period in milliseconds */
     union SerializerTaskFunction function; /*!< The function to call to build the message */
 };

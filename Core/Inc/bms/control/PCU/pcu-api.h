@@ -20,7 +20,9 @@
 /*!
  * \brief Initialize the internal PCU handler
  *
- * \details Every relay is opened and the AMS is set inactive
+ * \details Every relay is opened and the AMS startup delay watchdog is initialized.
+ *          The AMS is left untouched: it stays active until \ref pcu_api_ams_startup
+ *          releases it
  *
  * \param set The callback used to set the status of the PCU pins
  * \param reset The callback used to reset the microcontroller
@@ -29,6 +31,21 @@
  * \retval PCU_RC_OK otherwise
  */
 enum PcuReturnCode pcu_api_init(pcu_set_state_callback set, system_reset_callback reset);
+
+/*!
+ * \brief Start the AMS startup delay, the AMS is released when it expires
+ *
+ * \details The AMS is kept active for PCU_AMS_STARTUP_DELAY_MS so that the cockpit
+ *          POST sees it, then it is released by the timeout of the startup delay
+ *          watchdog. If \ref pcu_api_ams_activate is called during the delay, the
+ *          AMS is not released
+ *
+ * \attention Must be called once, after \ref pcu_api_init and \ref mainboard_watchdogs_api_init
+ *
+ * \retval PCU_RC_NULL_POINTER if the PCU is not initialized
+ * \retval PCU_RC_OK otherwise
+ */
+enum PcuReturnCode pcu_api_ams_startup(void);
 
 /*!
  * \brief Close a relay

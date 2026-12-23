@@ -11,6 +11,7 @@
 
 #include "serializer-tasks-api.h"
 
+#include <inttypes.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -19,6 +20,7 @@
 #include "can-primary-api.h"
 #include "eagletrt-api.h"
 #include "eagletrt.h"
+#include "mainboard-logger-api.h"
 #include "serializer-api.h"
 #include "tasks-api.h"
 
@@ -28,6 +30,9 @@ static_assert(SERIALIZER_TASKS_COUNT <= UINT8_MAX, "Too many serializer tasks");
 
 EAGLETRT_STATIC struct TasksHandler serializer_tasks_handler;
 
+/*! \brief Return code of the last routine, used to log only its changes */
+EAGLETRT_STATIC enum SerializerTasksReturnCode serializer_tasks_last_routine_rc;
+
 /*! \brief Shorthands to keep the table readable */
 #define HIGH (SERIALIZER_TASKS_PRIORITY_HIGH)
 #define LOW (SERIALIZER_TASKS_PRIORITY_LOW)
@@ -35,7 +40,7 @@ EAGLETRT_STATIC struct TasksHandler serializer_tasks_handler;
 /*!
  * \brief Task initializers, each one sets the kind together with the matching callback so they cannot mismatch
  *
- * \details The arg of the cellboard tasks is the cellboard ID, or the message index for the cellboard errors
+ * \details The arg of the cellboard tasks is the cellboard ID
  */
 #define MB_TASK(prio, period, fn)                               \
     {                                                           \
@@ -106,6 +111,13 @@ const struct SerializerTask serializer_tasks[SERIALIZER_TASKS_COUNT] = {
     [SERIALIZER_TASKS_SEND_CELLBOARD5_VOLTAGE] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5voltage, serializer_api_get_cellboard_voltages_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD6_VOLTAGE] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6voltage, serializer_api_get_cellboard_voltages_message),
 
+    [SERIALIZER_TASKS_SEND_CELLBOARD1_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_0, can_primary_cycle_time_tsaccellboard1voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD2_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_1, can_primary_cycle_time_tsaccellboard2voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD3_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_2, can_primary_cycle_time_tsaccellboard3voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD4_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD5_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD6_VOLTAGE_INFO] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6voltageinfo, serializer_api_get_cellboard_voltage_info_message),
+
     // Temperatures
     [SERIALIZER_TASKS_SEND_TEMPERATURE_INFO] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardtemperatureinfo, serializer_api_get_temperatures_info_message),
 
@@ -115,6 +127,13 @@ const struct SerializerTask serializer_tasks[SERIALIZER_TASKS_COUNT] = {
     [SERIALIZER_TASKS_SEND_CELLBOARD4_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4temperature, serializer_api_get_cellboard_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD5_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5temperature, serializer_api_get_cellboard_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD6_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6temperature, serializer_api_get_cellboard_temperatures_message),
+
+    [SERIALIZER_TASKS_SEND_CELLBOARD1_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_0, can_primary_cycle_time_tsaccellboard1temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD2_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_1, can_primary_cycle_time_tsaccellboard2temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD3_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_2, can_primary_cycle_time_tsaccellboard3temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD4_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD5_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD6_TEMPERATURE_INFO] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6temperatureinfo, serializer_api_get_cellboard_temperature_info_message),
 
     [SERIALIZER_TASKS_SEND_COOLING_TEMPERATURE1] = MB_TASK(LOW, can_primary_cycle_time_tsacmainboardcoolingtemperature1, serializer_api_get_cooling_temperatures_1_message),
     [SERIALIZER_TASKS_SEND_COOLING_TEMPERATURE2] = MB_TASK(LOW, can_primary_cycle_time_tsacmainboardcoolingtemperature2, serializer_api_get_cooling_temperatures_2_message),
@@ -127,6 +146,8 @@ const struct SerializerTask serializer_tasks[SERIALIZER_TASKS_COUNT] = {
     [SERIALIZER_TASKS_SEND_CELLBOARD5_BALANCING] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5balancing, serializer_api_get_balancing_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD6_BALANCING] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6balancing, serializer_api_get_balancing_message),
 
+    [SERIALIZER_TASKS_SEND_BALANCING_INFO] = MB_TASK(LOW, can_primary_cycle_time_tsacmainboardbalancinginfo, serializer_api_get_balancing_info_message),
+
     [SERIALIZER_TASKS_SEND_CELLBOARD1_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_0, can_primary_cycle_time_tsaccellboard1balancingtemperature, serializer_api_get_balancing_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD2_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_1, can_primary_cycle_time_tsaccellboard2balancingtemperature, serializer_api_get_balancing_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD3_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_2, can_primary_cycle_time_tsaccellboard3balancingtemperature, serializer_api_get_balancing_temperatures_message),
@@ -134,17 +155,22 @@ const struct SerializerTask serializer_tasks[SERIALIZER_TASKS_COUNT] = {
     [SERIALIZER_TASKS_SEND_CELLBOARD5_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5balancingtemperature, serializer_api_get_balancing_temperatures_message),
     [SERIALIZER_TASKS_SEND_CELLBOARD6_BAL_TEMPERATURE] = CB_TASK(LOW, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6balancingtemperature, serializer_api_get_balancing_temperatures_message),
 
+    [SERIALIZER_TASKS_SEND_DISCHARGE_TEMPERATURE_INFO] = MB_TASK(LOW, can_primary_cycle_time_tsacmainboarddischargetemperatureinfo, serializer_api_get_discharge_temperatures_info_message),
+
     // Safety
     [SERIALIZER_TASKS_SEND_IMD_STATUS] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardimd, serializer_api_get_imd_message),
     [SERIALIZER_TASKS_SEND_FEEDBACK] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardfeedback, serializer_api_get_feedback_message),
     [SERIALIZER_TASKS_SEND_SHUTDOWN] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardshutdown, serializer_api_get_shutdown_message),
     [SERIALIZER_TASKS_SEND_FEEDBACK_SHUTDOWN] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardfeedbackshutdown, serializer_api_get_feedback_shutdown_message),
 
-    // Errors (the cellboard errors messages are selected by index, not by cellboard: the arg holds the index)
-    [SERIALIZER_TASKS_SEND_ERRORS] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboarderror, serializer_api_get_mainboard_errors_message),
-    [SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_A] = CB_TASK(HIGH, 0U, can_primary_cycle_time_tsaccellboarderrora, serializer_api_get_cellboard_errors_message),
-    [SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_B] = CB_TASK(HIGH, 1U, can_primary_cycle_time_tsaccellboarderrorb, serializer_api_get_cellboard_errors_message),
-    [SERIALIZER_TASKS_SEND_CELLBOARD_ERRORS_C] = CB_TASK(HIGH, 2U, can_primary_cycle_time_tsaccellboarderrorc, serializer_api_get_cellboard_errors_message),
+    // Status and errors
+    [SERIALIZER_TASKS_SEND_STATUS_FLAGS] = MB_TASK(HIGH, can_primary_cycle_time_tsacmainboardstatusflags, serializer_api_get_status_flags_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD1_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_0, can_primary_cycle_time_tsaccellboard1error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD2_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_1, can_primary_cycle_time_tsaccellboard2error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD3_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_2, can_primary_cycle_time_tsaccellboard3error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD4_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_3, can_primary_cycle_time_tsaccellboard4error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD5_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_4, can_primary_cycle_time_tsaccellboard5error, serializer_api_get_cellboard_errors_message),
+    [SERIALIZER_TASKS_SEND_CELLBOARD6_ERRORS] = CB_TASK(HIGH, CELLBOARD_ID_5, can_primary_cycle_time_tsaccellboard6error, serializer_api_get_cellboard_errors_message),
 
     // BMS network
     [SERIALIZER_TASKS_SEND_CELLBOARD_SET_BALANCING_STATUS] = BMS_TASK(LOW, can_bms_cycle_time_tsacmainboardbalancingset, serializer_api_get_balancing_set_message),
@@ -168,6 +194,8 @@ EAGLETRT_STATIC void prv_serializer_tasks_send_primary(struct SerializerMessage 
     struct CanCommunicationFrame frame = { .id = (uint32_t)message->id };
     const int length = can_primary_api_serialize_from_id(message->id, &message->payload, frame.data);
     if (length < 0 || length > (int)CAN_COMMUNICATION_FRAME_DATA_SIZE) {
+        // A libcan bug, not a runtime condition: the message is in the task table
+        MAINBOARD_LOGGER_ERROR("Serializer: 0x%03" PRIX32 " serialization failed (%d)", (uint32_t)message->id, length);
         return;
     }
     frame.length = (uint8_t)length;
@@ -185,6 +213,8 @@ EAGLETRT_STATIC void prv_serializer_tasks_send_bms(struct SerializerBmsMessage *
     struct CanCommunicationFrame frame = { .id = (uint32_t)message->id };
     const int length = can_bms_api_serialize_from_id(message->id, &message->payload, frame.data);
     if (length < 0 || length > (int)CAN_COMMUNICATION_FRAME_DATA_SIZE) {
+        // A libcan bug, not a runtime condition: the message is in the task table
+        MAINBOARD_LOGGER_ERROR("Serializer: 0x%03" PRIX32 " serialization failed (%d)", (uint32_t)message->id, length);
         return;
     }
     frame.length = (uint8_t)length;
@@ -237,6 +267,7 @@ enum SerializerTasksReturnCode serializer_tasks_api_init(task_tick_callback get_
     if (get_tick == NULL) {
         return SERIALIZER_TASKS_RC_NULL_POINTER;
     }
+    serializer_tasks_last_routine_rc = SERIALIZER_TASKS_RC_OK;
 
     memset(&serializer_tasks_handler, 0, sizeof(serializer_tasks_handler));
 
@@ -244,11 +275,13 @@ enum SerializerTasksReturnCode serializer_tasks_api_init(task_tick_callback get_
     for (uint8_t i = 0U; i < SERIALIZER_TASKS_COUNT; ++i) {
         // Every member of the union is a function pointer, so checking one of them is enough
         if (serializer_tasks[i].function.task_function == NULL) {
+            MAINBOARD_LOGGER_ERROR("Serializer tasks: task %u has no function", (unsigned)i);
             return SERIALIZER_TASKS_RC_NULL_POINTER;
         }
 
         const uint32_t period_ms = serializer_tasks[i].period_ms;
         if (period_ms == 0U || period_ms > UINT16_MAX) {
+            MAINBOARD_LOGGER_ERROR("Serializer tasks: task %u invalid period %" PRIu32 " ms", (unsigned)i, period_ms);
             return SERIALIZER_TASKS_RC_INVALID_PERIOD;
         }
 
@@ -261,16 +294,27 @@ enum SerializerTasksReturnCode serializer_tasks_api_init(task_tick_callback get_
     }
 
     if (tasks_api_init(&serializer_tasks_handler, tasks_list, (uint8_t)SERIALIZER_TASKS_COUNT, get_tick) != TASKS_RC_OK) {
+        MAINBOARD_LOGGER_ERROR("Serializer tasks: init failed");
         return SERIALIZER_TASKS_RC_ERROR;
     }
     return SERIALIZER_TASKS_RC_OK;
 }
 
 enum SerializerTasksReturnCode serializer_tasks_api_routine(void) {
-    if (tasks_api_routine(&serializer_tasks_handler) != TASKS_RC_OK) {
-        return SERIALIZER_TASKS_RC_ERROR;
+    const enum SerializerTasksReturnCode return_code = (tasks_api_routine(&serializer_tasks_handler) == TASKS_RC_OK)
+                                                           ? SERIALIZER_TASKS_RC_OK
+                                                           : SERIALIZER_TASKS_RC_ERROR;
+
+    // Run at every main loop iteration, only the change is logged
+    if (return_code != serializer_tasks_last_routine_rc) {
+        if (return_code != SERIALIZER_TASKS_RC_OK) {
+            MAINBOARD_LOGGER_ERROR("Serializer tasks: routine failed");
+        } else {
+            MAINBOARD_LOGGER_INFO("Serializer tasks: routine back to normal");
+        }
+        serializer_tasks_last_routine_rc = return_code;
     }
-    return SERIALIZER_TASKS_RC_OK;
+    return return_code;
 }
 
 enum SerializerTasksReturnCode serializer_tasks_api_suppress_comms(enum SerializerTasksPriority priority, bool suppress) {
@@ -284,8 +328,17 @@ enum SerializerTasksReturnCode serializer_tasks_api_suppress_comms(enum Serializ
         const enum TasksReturnCode rc = suppress ? tasks_api_disable_task(&serializer_tasks_handler, i)
                                                  : tasks_api_enable_task(&serializer_tasks_handler, i);
         if (rc != TASKS_RC_OK) {
+            MAINBOARD_LOGGER_ERROR("Serializer tasks: task %u %s failed", (unsigned)i, suppress ? "disable" : "enable");
             ret = SERIALIZER_TASKS_RC_ERROR;
         }
     }
+
+    MAINBOARD_LOGGER_INFO("Serializer tasks: %s priority messages %s",
+                          (priority == SERIALIZER_TASKS_PRIORITY_HIGH) ? "high" : "low",
+                          suppress ? "suppressed" : "resumed");
     return ret;
+}
+
+uint16_t serializer_tasks_api_get_dropped_task_executions(void) {
+    return tasks_api_get_dropped_task_executions(&serializer_tasks_handler);
 }

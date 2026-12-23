@@ -8,6 +8,7 @@
 
 #include "sensing-api.h"
 
+#include <inttypes.h>
 #include <string.h>
 
 #include "eagletrt-api.h"
@@ -16,6 +17,7 @@
 #include "internal-temperatures-api.h"
 #include "internal-voltages-api.h"
 #include "ir1553204-api.h"
+#include "mainboard-logger-api.h"
 #include "mainboard-status-api.h"
 #include "mainboard-status.h"
 #include "mainboard-watchdogs-api.h"
@@ -74,6 +76,35 @@ EAGLETRT_STATIC const struct SensingAdcRoute sensing_adc_2_routes[SENSING_ADC_2_
     [SENSING_ADC_2_CHANNEL_AIRP_OPEN_MEC] = { SENSING_TARGET_FEEDBACK, FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC      }
 };
 
+/*! \brief Divider of a feedback from its configuration (SENSING_FEEDBACK_<NAME>_* in sensing.h) */
+#define SENSING_DIVIDER(NAME)                                                     \
+    {                                                                             \
+        .r_top = SENSING_FEEDBACK_##NAME##_R_TOP_OHM,                             \
+        .r_bottom = SENSING_FEEDBACK_##NAME##_R_BOTTOM_OHM,                       \
+        .correction_multiplier = SENSING_FEEDBACK_##NAME##_CORRECTION_MULTIPLIER, \
+        .correction_offset = SENSING_FEEDBACK_##NAME##_CORRECTION_OFFSET_V        \
+    }
+
+/*!
+ * \brief Divider in front of every analog feedback
+ *
+ * \details Every feedback must have one, a missing one (bottom resistor or multiplier 0) fails the init
+ */
+EAGLETRT_STATIC const struct SensingDivider sensing_feedback_dividers[FEEDBACK_ANALOG_INDEX_COUNT] = {
+    [FEEDBACK_ANALOG_INDEX_AIRN_OPEN_MEC] = SENSING_DIVIDER(AIR),
+    [FEEDBACK_ANALOG_INDEX_AIRP_OPEN_MEC] = SENSING_DIVIDER(AIR),
+    [FEEDBACK_ANALOG_INDEX_IMD_OK] = SENSING_DIVIDER(LINES),
+    [FEEDBACK_ANALOG_INDEX_PLAUSIBLE_STATE_RC] = SENSING_DIVIDER(LINES),
+    [FEEDBACK_ANALOG_INDEX_TSAL_GREEN] = SENSING_DIVIDER(LINES),
+    [FEEDBACK_ANALOG_INDEX_PROBING_3V3] = SENSING_DIVIDER(PROBING_3V3),
+    [FEEDBACK_ANALOG_INDEX_SD_IMD_FB] = SENSING_DIVIDER(LINES),
+    [FEEDBACK_ANALOG_INDEX_SD_AMS_FB] = SENSING_DIVIDER(SD),
+    [FEEDBACK_ANALOG_INDEX_SD_OUT] = SENSING_DIVIDER(SD),
+    [FEEDBACK_ANALOG_INDEX_SD_IN] = SENSING_DIVIDER(SD),
+    [FEEDBACK_ANALOG_INDEX_SD_END] = SENSING_DIVIDER(SD),
+    [FEEDBACK_ANALOG_INDEX_V5_MCU] = SENSING_DIVIDER(V5)
+};
+
 /*! \brief Routing table and number of samples of every MCU ADC */
 EAGLETRT_STATIC const struct {
     const struct SensingAdcRoute *routes;
@@ -91,6 +122,19 @@ EAGLETRT_STATIC const struct {
  */
 EAGLETRT_STATIC volt prv_sensing_adc_raw_to_volt(raw_volt raw) {
     return MAINBOARD_ADC_RAW_VALUE_TO_VOLT(raw, SENSING_ADC_VREF, SENSING_ADC_RESOLUTION); //NOLINT
+}
+
+/*!
+ * \brief Convert the voltage at the pin of an analog feedback to the voltage of its line
+ *
+ * \param index The analog feedback
+ * \param value The voltage at the pin in V
+ * \return The line voltage in V
+ */
+EAGLETRT_STATIC volt prv_sensing_feedback_to_volt(enum FeedbackAnalogIndex index, volt value) {
+    const struct SensingDivider *const divider = &sensing_feedback_dividers[index];
+    const volt nominal = value * (divider->r_top + divider->r_bottom) / divider->r_bottom;
+    return EAGLETRT_API_MAX(0.F, (nominal * divider->correction_multiplier) - divider->correction_offset);
 }
 
 /*!
@@ -171,9 +215,11 @@ EAGLETRT_STATIC void prv_sensing_process_adc_samples(enum SensingAdc adc) {
         const volt value = prv_sensing_adc_raw_to_volt(sensing_handler.adc_samples[adc][i]);
 
         switch (routes[i].target) {
-            case SENSING_TARGET_FEEDBACK:
-                EAGLETRT_API_UNUSED(feedback_api_set_analog_value((enum FeedbackAnalogIndex)routes[i].index, value));
+            case SENSING_TARGET_FEEDBACK: {
+                const enum FeedbackAnalogIndex index = (enum FeedbackAnalogIndex)routes[i].index;
+                EAGLETRT_API_UNUSED(feedback_api_set_analog_value(index, prv_sensing_feedback_to_volt(index, value)));
                 break;
+            }
             case SENSING_TARGET_COOLING_TEMP:
                 EAGLETRT_API_UNUSED(internal_temperatures_api_set_value(
                     (enum InternalTemperaturesIndex)routes[i].index,
@@ -210,9 +256,20 @@ EAGLETRT_STATIC enum SensingReturnCode prv_sensing_handle_adcs(void) {
             // Set before starting, the complete interrupt can fire before the callback returns
             sensing_handler.adc_state[adc] = SENSING_ADC_STATE_CONVERTING;
 
-            if (!sensing_handler.adc_start(adc, sensing_handler.adc_samples[adc], sensing_adcs[adc].count)) {
+            const bool started = sensing_handler.adc_start(adc, sensing_handler.adc_samples[adc], sensing_adcs[adc].count);
+            if (!started) {
                 sensing_handler.adc_state[adc] = SENSING_ADC_STATE_IDLE;
                 result = SENSING_RC_HARDWARE_ERROR;
+            }
+
+            // Retried at every routine, only the change is logged
+            if (started == sensing_handler.adc_start_failed[adc]) {
+                if (started) {
+                    MAINBOARD_LOGGER_INFO("Sensing: ADC %u conversion started again", (unsigned)adc);
+                } else {
+                    MAINBOARD_LOGGER_WARNING("Sensing: ADC %u conversion start failed", (unsigned)adc);
+                }
+                sensing_handler.adc_start_failed[adc] = !started;
             }
         }
     }
@@ -228,8 +285,17 @@ EAGLETRT_STATIC enum SensingReturnCode prv_sensing_handle_adcs(void) {
 EAGLETRT_STATIC enum SensingReturnCode prv_sensing_read_external_adc(void) {
     volt values[SENSING_EXT_ADC_CHANNEL_COUNT] = { 0 };
 
+    // Read at every routine, only the change is logged
     if (max22530_api_read_channels_all(&sensing_handler.max22530, true, values, NULL) != MAX22530_RC_OK) {
+        if (!sensing_handler.external_adc_failed) {
+            MAINBOARD_LOGGER_WARNING("Sensing: external ADC read failed");
+            sensing_handler.external_adc_failed = true;
+        }
         return SENSING_RC_HARDWARE_ERROR;
+    }
+    if (sensing_handler.external_adc_failed) {
+        MAINBOARD_LOGGER_INFO("Sensing: external ADC read again");
+        sensing_handler.external_adc_failed = false;
     }
 
     EAGLETRT_API_UNUSED(internal_voltages_api_set_value(
@@ -258,6 +324,7 @@ EAGLETRT_STATIC enum SensingReturnCode prv_sensing_read_external_adc(void) {
  */
 EAGLETRT_STATIC void prv_internal_adc_stale_callback(void *context) {
     EAGLETRT_API_UNUSED(context);
+    MAINBOARD_LOGGER_ERROR("Sensing: no ADC conversion within %" PRIu32 " ms", (uint32_t)SENSING_MAX_ADC_CONVERSION_TIME_MS);
     EAGLETRT_API_UNUSED(mainboard_status_api_set_fault(MAINBOARD_STATUS_FAULT_STALE_ADC));
 }
 
@@ -268,6 +335,7 @@ EAGLETRT_STATIC void prv_internal_adc_stale_callback(void *context) {
  */
 EAGLETRT_STATIC void prv_external_adc_stale_callback(void *context) {
     EAGLETRT_API_UNUSED(context);
+    MAINBOARD_LOGGER_ERROR("Sensing: no external ADC read within %" PRIu32 " ms", (uint32_t)SENSING_MAX_EXTERNAL_ADC_READ_INTERVAL_MS);
     EAGLETRT_API_UNUSED(mainboard_status_api_set_fault(MAINBOARD_STATUS_FAULT_STALE_EXTERNAL_ADC));
 }
 
@@ -278,6 +346,7 @@ EAGLETRT_STATIC void prv_external_adc_stale_callback(void *context) {
  */
 EAGLETRT_STATIC void prv_imd_stale_callback(void *context) {
     EAGLETRT_API_UNUSED(context);
+    MAINBOARD_LOGGER_ERROR("Sensing: no IMD capture within %" PRIu32 " ms", (uint32_t)SENSING_MAX_IMD_UPDATE_MS);
     EAGLETRT_API_UNUSED(mainboard_status_api_set_fault(MAINBOARD_STATUS_FAULT_STALE_IMD));
 }
 
@@ -334,6 +403,16 @@ EAGLETRT_STATIC void prv_sensing_handle_imd_capture(void) {
     if (sensing_handler.imd_captured) {
         sensing_handler.imd_captured = false;
 
+        // Logged here since the capture interrupt can not log
+        const enum Ir1553204Status status = ir1553204_api_get_status(&sensing_handler.ir1553204);
+        if (status != sensing_handler.imd_status) {
+            MAINBOARD_LOGGER_INFO("Sensing: IMD status %d -> %d (%.1f Hz)",
+                                  (int)sensing_handler.imd_status,
+                                  (int)status,
+                                  (double)ir1553204_api_get_frequency(&sensing_handler.ir1553204));
+            sensing_handler.imd_status = status;
+        }
+
         if (mainboard_watchdogs_api_pet(&sensing_handler.imd_capture_watchdog) == WATCHDOG_RC_NOT_RUNNING) {
             EAGLETRT_API_UNUSED(mainboard_watchdogs_api_start(&sensing_handler.imd_capture_watchdog));
         }
@@ -343,6 +422,7 @@ EAGLETRT_STATIC void prv_sensing_handle_imd_capture(void) {
 enum SensingReturnCode sensing_api_init(const struct SensingInitData *const data) {
     // Zeroing the handler would corrupt the watchdog pool, which still holds the running watchdogs
     if (sensing_handler.is_initialized) {
+        MAINBOARD_LOGGER_ERROR("Sensing: already initialized");
         return SENSING_RC_ERROR;
     }
 
@@ -352,7 +432,17 @@ enum SensingReturnCode sensing_api_init(const struct SensingInitData *const data
         data->imd_start == NULL ||
         data->spi_send == NULL ||
         data->spi_send_receive == NULL) {
+        MAINBOARD_LOGGER_ERROR("Sensing: NULL init data");
         return SENSING_RC_NULL_POINTER;
+    }
+
+    // A missing divider would divide by 0 or read the feedback as 0 V
+    for (size_t i = 0U; i < FEEDBACK_ANALOG_INDEX_COUNT; ++i) {
+        const struct SensingDivider *const divider = &sensing_feedback_dividers[i];
+        if (divider->r_bottom <= 0.F || divider->r_top < 0.F || divider->correction_multiplier <= 0.F) {
+            MAINBOARD_LOGGER_ERROR("Sensing: missing or invalid divider of analog feedback %u", (unsigned)i);
+            return SENSING_RC_INVALID_DATA;
+        }
     }
 
     memset(&sensing_handler, 0, sizeof(sensing_handler));
@@ -360,14 +450,20 @@ enum SensingReturnCode sensing_api_init(const struct SensingInitData *const data
     sensing_handler.gpio_read = data->gpio_read;
     sensing_handler.adc_start = data->adc_start;
 
+    // The IMD reads as unknown until its first capture
+    sensing_handler.imd_status = IR1553204_STATUS_UNKNOWN;
+
     if (prv_sensing_init_watchdogs() != SENSING_RC_OK) {
+        MAINBOARD_LOGGER_ERROR("Sensing: watchdogs init failed");
         return SENSING_RC_ERROR;
     }
 
     if (max22530_api_init(&sensing_handler.max22530, data->spi_send, data->spi_send_receive) != MAX22530_RC_OK) {
+        MAINBOARD_LOGGER_ERROR("Sensing: external ADC init failed");
         return SENSING_RC_HARDWARE_ERROR;
     }
     if (ir1553204_api_init(&sensing_handler.ir1553204) != IR1553204_RC_OK) {
+        MAINBOARD_LOGGER_ERROR("Sensing: IMD init failed");
         return SENSING_RC_HARDWARE_ERROR;
     }
 
@@ -383,6 +479,7 @@ enum SensingReturnCode sensing_api_routine(void) {
     }
 
     if (!sensing_handler.watchdogs_started) {
+        MAINBOARD_LOGGER_INFO("Sensing: first routine, starting the watchdogs");
         prv_sensing_start_watchdogs();
         sensing_handler.watchdogs_started = true;
     }
@@ -401,6 +498,7 @@ enum SensingReturnCode sensing_api_routine(void) {
     return (adc_rc != SENSING_RC_OK) ? adc_rc : ext_adc_rc;
 }
 
+// Interrupt context: never log here
 enum SensingReturnCode sensing_api_adc_conversion_complete(const enum SensingAdc adc) {
     if (adc >= SENSING_ADC_COUNT) {
         return SENSING_RC_INVALID_INDEX;
@@ -413,6 +511,7 @@ enum SensingReturnCode sensing_api_adc_conversion_complete(const enum SensingAdc
     return SENSING_RC_OK;
 }
 
+// Interrupt context: never log here
 enum SensingReturnCode sensing_api_imd_capture(const ticks source_frequency, const ticks period_count, const ticks high_count) {
     /*
      * Signal:
@@ -425,6 +524,15 @@ enum SensingReturnCode sensing_api_imd_capture(const ticks source_frequency, con
      *              |         (high_count)          IRQ → callback fires
      *              └─ CNT = 0
      */
+    /*
+     * The counter is reset by the rising edges, so before the first one it counts
+     * from the start of the timer: the first capture is not a full period
+     */
+    if (!sensing_handler.imd_synchronized) {
+        sensing_handler.imd_synchronized = true;
+        return SENSING_RC_OK;
+    }
+
     if (period_count == 0U || high_count > period_count) {
         return SENSING_RC_INVALID_DATA;
     }

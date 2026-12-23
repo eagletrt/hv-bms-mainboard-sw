@@ -8,7 +8,7 @@
  * \details The module reads the hardware through the callbacks given at init,
  *          converts the readings and pushes them to the application modules:
  *          - GPIOs -> feedback (digital, raw pin level)
- *          - MCU ADCs -> feedback (analog, pin voltage) and internal
+ *          - MCU ADCs -> feedback (analog, line voltage after the divider) and internal
  *            temperatures (cooling, NTC converted)
  *          - external ADC (MAX22530) -> internal voltages (TS and pack)
  *          - IMD PWM (IR155-3204) -> decoded by the driver, read with the getters

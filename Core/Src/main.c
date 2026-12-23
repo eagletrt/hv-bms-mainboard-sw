@@ -39,6 +39,7 @@
 #include "post-api.h"
 #include "post.h"
 #include "serializer-tasks-api.h"
+#include "mainboard-logger-api.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -119,13 +120,28 @@ int main(void) {
     MX_TIM5_Init();
     /* USER CODE BEGIN 2 */
 
+    // First so that every following initialization can be logged
+    const struct MainboardLoggerInitData logger_data = {
+        .write = usart_send,
+        .read = usart_receive,
+        .free_space = usart_get_tx_free_space,
+        .get_tick = HAL_GetTick,
+        .reset = system_reset,
+        .verbosity = LOGGER_ENABLE_ALL,
+    };
+    if (mainboard_logger_api_init(&logger_data) != LOGGER_RC_OK) {
+        Error_Handler();
+    }
+
+    MAINBOARD_LOGGER_INFO("Logger initialized, running POST");
+
     // Configure and start CAN given if the handcart is connected or not
     // The handcart charger uses 250K baud rate, the vehicle 1M
     can_configure_and_start_primary(gpio_read_hc_connected());
 
     /*
-     * Open the relays and pull the AMS OK pin high as soon as possible,
-     * the GPIO initialization leaves them low (relays closed, AMS active)
+     * Open the relays as soon as possible, the GPIO initialization leaves them
+     * low (relays closed, AMS active). The AMS stays active until its startup delay
      */
     if (pcu_api_init(gpio_pcu_set_state, system_reset) != PCU_RC_OK) {
         Error_Handler();
@@ -134,6 +150,10 @@ int main(void) {
     const struct PostInitData init_data = {
         .send_primary = can_send_primary,
         .send_bms = can_send_bms,
+        .tx_ready_primary = can_tx_ready_primary,
+        .tx_ready_bms = can_tx_ready_bms,
+        .status_primary = can_get_status_primary,
+        .status_bms = can_get_status_bms,
         .cs_enter = it_cs_enter,
         .cs_exit = it_cs_exit,
         .led_set = gpio_led_set_state,
@@ -151,6 +171,13 @@ int main(void) {
     };
 
     EAGLETRT_API_UNUSED(post_api_run(&init_data));
+
+    // After the POST, which initializes the watchdog pool, the AMS is released at the end of the delay
+    if (pcu_api_ams_startup() != PCU_RC_OK) {
+        Error_Handler();
+    }
+
+    MAINBOARD_LOGGER_INFO("POST ran, starting main application, press h for the console commands");
 
     /* USER CODE END 2 */
 
